@@ -70,11 +70,10 @@ function buildScenery(){bendSigns();const r=rng(2026),pk=a=>a[floor(r()*a.length
 }
 const flames=[],glow=[];
 // the great granite dome with a road tunnel
-function buildRock(){const[a,b]=TUN.rock,P=[[a,11.1,8.8],[a-3,12.8,11],[a-3.4,18.2,19],[a,28,42],[a+9,46,72],[a+24,58,92],[a+46,62,100],[a+66,55,88],[a+80,40,62],[b+1,20,26],[b+2,12.8,11],[b,11.1,8.8]],Q=[];for(let i=0;i<P.length-1;i++)for(let k=0;k<4;k++)Q.push(P[i].map((v,q)=>mix(v,P[i+1][q],k/4)));Q.push(P[P.length-1]);const g1=C('#c98459'),g2=C('#a15c3e'),g3=C('#e2b083'),dk=C('#6a3d2a');
+function buildRock(){buildAnts();const[a,b]=TUN.rock,P=[[a,11.1,8.8],[a-3,12.8,11],[a-3.4,18.2,19],[a,28,42],[a+9,46,72],[a+24,58,92],[a+46,62,100],[a+66,55,88],[a+80,40,62],[b+1,20,26],[b+2,12.8,11],[b,11.1,8.8]],Q=[];for(let i=0;i<P.length-1;i++)for(let k=0;k<4;k++)Q.push(P[i].map((v,q)=>mix(v,P[i+1][q],k/4)));Q.push(P[P.length-1]);const g1=C('#b5683a'),g2=C('#8a4a28'),g3=C('#cf8a55'),dk=C('#4a2614');
  warp(Q.length-1,64,(i,j)=>{const t=j/64*PI,[s,x,y]=Q[i],big=clamp((x-10)/20,0,1),n=i&&i<Q.length-1?(noise(s/16+t,t*4+3)-.5)*big*x*.17+(noise(s/7,t*9)-.5)*big*2.4:0,st=smooth(noise(t*7,s/26+4)*1.5-.25);return[s+(noise(t*5,i*.3)-.5)*big*6,-cos(t)*(x+n),sin(t)*(y+n)-1.2,i<3||i>Q.length-4?g2:lerpC(lerpC(g2,g1,st),g3,smooth(y*sin(t)/80)*.8)]},FM.rock);
- warp(46,30,(i,j)=>{const s=a-.3+(b-a+.6)*i/46,t=j/30*PI,n=i&&i<46?(noise(s/5,t*4)-.5)*1.3:0;return[s,cos(t)*(11.1-n),sin(t)*(8.8-n)-1.2,lerpC(C('#d08a5c'),dk,noise(s/6,t*3)*.9)]},FM.rock);
- for(let s=a+6;s<b;s+=11)for(const q of[-1,1]){glow.push([s,q*9.4,2.9])}
- const r=rng(8);for(let i=0;i<34;i++){const s=r()<.5?a-4-r()*18:b+4+r()*14,q=r()<.5?-1:1;add(A.rock(i%4),s,q*(W(s)+2+r()*34),{k:.8+r()*2.6,yaw:r()*6,sink:.2})}sign('LOW CLEARANCE',a-7,-(W(a)+.9),{w:3,h:.9,bg:'#f3b41b',fg:'#1b1a16',yaw:.1})}
+ warp(46,30,(i,j)=>{const s=a-.3+(b-a+.6)*i/46,t=j/30*PI,n=i&&i<46?(noise(s/5,t*4)-.5)*1.3:0;return[s,cos(t)*(11.1-n),sin(t)*(8.8-n)-1.2,lerpC(C('#b06a3c'),dk,smooth(noise(s/5,t*4)*1.9-.45))]},FM.rock);
+ const r=rng(8);for(let i=0;i<34;i++){const s=r()<.5?a-4-r()*18:b+4+r()*14,q=r()<.5?-1:1;add(A.rock(i%4),s,q*(W(s)+2+r()*34),{k:.8+r()*2.6,yaw:r()*6,sink:.2})}sign('ANT NEST|THEY ARE HOME',a-7,-(W(a)+.9),{w:3,h:.9,bg:'#f3b41b',fg:'#1b1a16',yaw:.1})}
 function buildPipe(){const[a,b]=TUN.pipe,n=65,r1=C('#38b0d0'),r2=C('#2a8fc0'),r3=C('#8fe3f2');const f=(R,flip)=>(i,j)=>{const s=a+(b-a)*i/n,t=1.12+(2*PI-2.24)*j/36,k=noise(s/3.5,t*3);const open=i%9>5&&j>14&&j<22||(i%16>11&&j>25&&j<32);return[s,(flip?-1:1)*sin(t)*R,8.8-cos(t)*R,floor(i/3)%2?r1:lerpC(r1,r2,.8),open]};warp(n,36,f(8.82,1),FM.roof);warp(n,36,f(9.15,0),FM.roof);
  for(let s=a;s<=b;s+=8.1)warp(2,40,(i,j)=>{const t=1.0+(2*PI-2)*j/40;return[s-.25+i*.25,sin(t)*(i===1?9.55:9.15),8.8-cos(t)*(i===1?9.55:9.15),C('#ffc62e')]},FM.roof);
  for(let s=a+8;s<b;s+=16)for(const q of[-1,1])add(M('psup',()=>model([[box(1.2,5,1.6),'#e8eef2',0,0],[box(1.6,.4,2),'#ff7a2e',0,2.5]])),s,q*9.3,{y:-1})}

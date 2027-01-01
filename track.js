@@ -5,12 +5,12 @@ const $=id=>document.getElementById(id);
 const FS=232,FL=425; // the opening stretch is built in film.js; it fills Lagos up to FL
 const LEN=2640,S0=-100,S1=LEN+420,STEP=2;
 const ZONES=[
- {n:'City Start',p:'Zone 1',a:0,b:430,c:'#e8a13a',t:'Giant tyres, spinning bars and your first big jumps'},
- {n:'Harbour Bridge',p:'Zone 2',a:430,b:860,c:'#4f9aa0',t:'Dodge the wrecking balls, then jump the broken span'},
- {n:'Safari Plains',p:'Zone 3',a:860,b:1370,c:'#c99a33',t:'Drive through a giant tree, ride a fallen log, leap ravines'},
- {n:'Red Canyon',p:'Zone 4',a:1370,b:1750,c:'#b4502a',t:'Ride the red walls while rocks roll from side to side'},
- {n:'River Delta',p:'Zone 5',a:1750,b:2170,c:'#5f8a45',t:'Snapping crocodiles, swinging logs and the old oil pipe'},
- {n:'Final Sprint',p:'Zone 6',a:2170,b:2640,c:'#2f9b62',t:'Everything at once. Run for the gate'}];
+ {n:'City Start',p:'Zone 1',a:0,b:430,c:'#e8a13a',t:'Wide streets, big jumps and your first sharp corner'},
+ {n:'Harbour Bridge',p:'Zone 2',a:430,b:860,c:'#4f9aa0',t:'Sweep over the water, then jump the broken span'},
+ {n:'Safari Plains',p:'Zone 3',a:860,b:1370,c:'#c99a33',t:'Drive through a hollow tree, then into an ants’ nest'},
+ {n:'Red Canyon',p:'Zone 4',a:1370,b:1750,c:'#b4502a',t:'Ride high on the red walls through the tightest bend'},
+ {n:'River Delta',p:'Zone 5',a:1750,b:2170,c:'#5f8a45',t:'Wooden bridges and a long loop through the blue pipe'},
+ {n:'Final Sprint',p:'Zone 6',a:2170,b:2640,c:'#2f9b62',t:'Through a giant’s head, then flat out to the finish'}];
 function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const h2=(x,y)=>{let n=Math.imul(x,374761393)+Math.imul(y,668265263)|0;n=Math.imul(n^n>>>13,1274126177);return((n^n>>>16)>>>0)/4294967296};
 function noise(x,y){const X=floor(x),Y=floor(y),a=smooth(x-X),b=smooth(y-Y);return mix(mix(h2(X,Y),h2(X+1,Y),a),mix(h2(X,Y+1),h2(X+1,Y+1),a),b)}

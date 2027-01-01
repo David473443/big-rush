@@ -45,7 +45,7 @@ function got(m){if(!N.on||!m||typeof m.f!=='string'||m.f===me||m.to&&m.to!==me||
  else if(!racing||d.r!==rid)return;
  else if(k==='f'){const r=car(d.c),K=['seed','puff','pepper'];if(r&&r.net&&K.includes(d.k)){fire(r,d.k,d.g>=0?car(d.g):null)}}
  else if(k==='o'){const r=car(d.c);if(r&&r.net)dropOil(r,num(d.s,0,LEN),num(d.u,-40,40))}
- else if(k==='h'){const r=car(d.c),by=car(d.b);if(r&&r.net){r.spin=(d.c%2?-1:1)*PI*2*(d.h>.9?2:1);boom(r.s,r.u,r.y+1)}if(by===P&&r){cash+=3;msg('Direct hit!','You hit '+nameOf(r)+'  +3 coins')}}
+ else if(k==='h'){const r=car(d.c),by=car(d.b);if(r&&!(d.h>=.5)){if(by===P){if(d.h>0)hitMk();say({get s(){return r.s},get u(){return r.u},h:2.5},d.h>0?'Hit!':'Dodged!')}return}if(by===P)hitMk();if(r&&r.net){r.spin=(d.c%2?-1:1)*PI*2*(d.h>.9?2:1);boom(r.s,r.u,r.y+1)}if(by===P&&r){cash+=3;msg('Direct hit!','You hit '+nameOf(r)+'  +3 coins')}}
  else if(k==='e'){const r=car(d.c);if(r&&r!==P&&!r.rt){r.rt=num(d.t,1,9999);r.air=r.boost=r.shield=0;r.trick=null;order()}}}
 const car=i=>ALL.find(r=>r.id===i);
 // the host keeps the list and makes sure nobody shares a car
@@ -74,9 +74,9 @@ N.tick=()=>{if(!racing)return;const t=now();if(t-lastFrame>2.5)noBoss=1;lastFram
  if(t-sentAt>(P.fin&&!b?.5:1/15)){sentAt=t;const c=[];if(!P.fin)c.push(pack(P));if(b)for(const r of RC)if(!r.own&&!r.fin)c.push(pack(r));send('st',{r:rid,t:r1(N.time()),c,q:noBoss},0)}};
 function order(){ALL.filter(r=>r.rt).sort((a,b)=>a.rt-b.rt).forEach((r,i)=>{r.fin=i+1;r.ft=r.rt});if(mode==='done'){$('eh').textContent=P.fin===1?'You won the race!':'You finished '+ORD[P.fin];if(!$('end').hidden)results()}}
 N.done=r=>{r.rt=max(1,N.time());order();send('e',{r:rid,c:r.id,t:r.rt})};
-N.fired=(r,k,g)=>{if(!r.net)send('f',{r:rid,c:r.id,k,g:g?g.id:-1},k==='seed'?2:1)}; // in a big room small shots skip the relay
+N.fired=(r,k,g)=>{if(!r.net)send('f',{r:rid,c:r.id,k,g:g?g.id:-1},k==='seed'&&!g?2:1)}; // in a big room small shots skip the relay
 N.oil=(r,s,u)=>{if(!r.net)send('o',{r:rid,c:r.id,s:r1(s),u:r1(u)})};
-N.hurt=(r,k,by)=>{if(k>=.5)send('h',{r:rid,c:r.id,b:by?by.id:-1,h:k})};
+N.hurt=(r,k,by)=>{send('h',{r:rid,c:r.id,b:by?by.id:-1,h:k})};
 // ---------- room
 function enter(c,mk){audio();useTilt();leave();code=c;N.on=1;host=!!mk;joined=host?1:0;epoch=1;asked=now();note='';who=[{id:me,nm:store.nm,car:store.col,rc:0}];if(!host)who=[];connect();draw()}
 function leave(){if(N.on)relay({f:me,n:++seq,k:'by',d:{}});for(const p of px.values())if(p.pc)try{p.pc.close()}catch(e){}px.clear();const w=ws;ws=null;up=0;ref=0;tries=0;N.on=N.race=racing=joined=0;host=false;who=[];code='';clearTimeout(backT);if(w)setTimeout(()=>w.close(),60);$('again').textContent='Race again'}

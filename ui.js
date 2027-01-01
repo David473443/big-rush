@@ -40,7 +40,7 @@ $('nav').onclick=e=>{const b=e.target.closest('button');if(b)+b.dataset.k===3?op
 // pause and settings
 let paused=0,setBack=null;function openSet(){const race=mode!=='menu';if(!$('end').hidden)return;setBack=document.activeElement;paused=race&&!NET.race?1:0;inp.l=inp.r=inp.b=inp.n=inp.x=0;fireOn=0;pts.clear();pid=null;$('sh').textContent=paused?'Paused':'Settings';$('goon').hidden=$('quit').hidden=!race;$('vm').value=store.mv*100;$('vs').value=store.sv*100;$('set').hidden=false;$('menu').inert=$('hud').inert=true;boardArt();$('x').focus({preventScroll:true})}
 function closeSet(){$('set').hidden=true;paused=0;$('menu').inert=$('hud').inert=false;if(setBack)setBack.focus({preventScroll:true})}
-$('pause').onclick=openSet;$('x').onclick=$('goon').onclick=closeSet;$('quit').onclick=()=>{closeSet();NET.leave();menu()};
+$('pause').onclick=openSet;$('x').onclick=$('goon').onclick=closeSet;$('quit').onclick=()=>{closeSet();INS.stop();NET.leave();menu()};
 const vol=()=>{if(AC){mg.gain.setTargetAtTime(store.mv,AC.currentTime,.03);xg.gain.setTargetAtTime(store.sv,AC.currentTime,.03)}};
 $('vm').oninput=e=>{store.mv=e.target.value/100;save();audio();vol()};$('vs').oninput=e=>{store.sv=e.target.value/100;save();audio();vol()};$('vs').onchange=()=>coinS();
 addEventListener('keydown',e=>{if(e.key==='Escape'&&(mode!=='menu'||!$('set').hidden))$('set').hidden?openSet():closeSet()});

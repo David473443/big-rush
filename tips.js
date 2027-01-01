@@ -12,7 +12,8 @@ const TIPS=(()=>{
   heart:{t:'Get the heart to win a life back',ms:4},
   gun:{t:['Hold the gun sign to keep firing','Hold the top left to keep firing','Keep Space down to keep firing'],g:'gun',ms:4.5},
   ramp:{t:'Boost into the ramp to fly further',ms:3.5},
-  back:{t:'The small mirrors show who is behind you',ms:4}};
+  back:{t:'The small mirrors show who is behind you',ms:4},
+  map:{t:'The map shows how far the others are',ms:4.5}};
  let on='',t=0,rest=0,tick=0,ok=0,st={},m={},hp0=0,it0='';
  const say=$('tip'),gh=$('gst');
  const score=k=>(store.tp&&store.tp[k])||0,learn=(k,n)=>{if(score(k)>=2)return;(store.tp=store.tp||{})[k]=min(2,score(k)+n);save()};
@@ -28,15 +29,16 @@ const TIPS=(()=>{
   drift:()=>clock>9&&!P.air&&P.v>16&&abs(curv(P.s+22))>.008&&abs(curv(P.s+50))>.008,
   bag:()=>clock>6&&P.ic<8&&ahead(bags,20,70,b=>b.k!=='heart'&&b.m&&b.m.visible),
   ramp:()=>clock>8&&P.nit>.3&&ahead(ramps,45,90,r=>!r.gap),
-  back:()=>clock>14&&RC.some(r=>P.s-r.s>3&&P.s-r.s<14)};
+  back:()=>clock>14&&RC.some(r=>P.s-r.s>3&&P.s-r.s<14),
+  map:()=>clock>18&&RC.some(r=>!r.fin&&abs(r.s-P.s)>10)};
  return{
   begin(){hide();rest=0;st={};m={st:0,bo:0,sh:0,dr:0,gun:0,air:0};hp0=P.hp;it0=P.item;tick=0},
   end(){hide()},
   // what the player did this race is counted all the time, whether or not a tip is showing
   step(raw){if(mode!=='race'&&mode!=='count'||paused||INS.on){if(on)hide();return}
    const x=abs(inp.x)+abs(inp.r-inp.l)+(pid===null?abs(inp.t):0);if(x>.4)m.st+=raw;if(P.bo)m.bo+=raw;if(P.dr)m.dr+=raw;if(P.air)m.air+=raw;if(fireOn&&P.item&&ITEM[P.item].auto)m.gun+=raw;if(shots.some(q=>q.o===P&&!q.ct)){for(const q of shots)if(q.o===P)q.ct=1;m.sh++}
-   const done={steer:m.st>1,boost:m.bo>.5,shoot:m.sh>0,drift:m.dr>.45,gun:m.gun>.5,bag:P.item!==it0,heart:P.hp>hp0,ramp:0,back:0};if(P.hp<hp0)hp0=P.hp;if(!P.ic)it0=P.item;
-   if(on){t+=raw;if(ok){if(t>.8)hide()}else if(done[on]){learn(on,1);ok=1;t=0;say.className='ok';gh.hidden=true;rest=3.5}else if(mode==='race'&&t>T3[on].ms){learn(on,on==='ramp'||on==='back'?1:.5);hide();rest=5}return}
+   const done={steer:m.st>1,boost:m.bo>.5,shoot:m.sh>0,drift:m.dr>.45,gun:m.gun>.5,bag:P.item!==it0,heart:P.hp>hp0,ramp:0,back:0,map:0};if(P.hp<hp0)hp0=P.hp;if(!P.ic)it0=P.item;
+   if(on){t+=raw;if(ok){if(t>.8)hide()}else if(done[on]){learn(on,1);ok=1;t=0;say.className='ok';gh.hidden=true;rest=3.5}else if(mode==='race'&&t>T3[on].ms){learn(on,on==='ramp'||on==='back'||on==='map'?1:.5);hide();rest=5}return}
    for(const k in done)if(done[k]&&!st[k]){st[k]=1;learn(k,1)}
    if((rest-=raw)>0||store.tips===0||(tick-=raw)>0||P.fin||P.wk>0||HKS.length||P.sz)return;tick=.2;
    for(const k in WHEN)if(!st[k]&&score(k)<2&&T3[k]&&WHEN[k]()){show(k);return}},
@@ -60,6 +62,8 @@ const TIPS=(()=>{
    ['<b class="sy" style="color:#1fe070">›››</b>','Dodge','When an arrow shows at the side, go that way at once. That is the spot where the shot misses.'],
    ['<b class="sy" style="color:#ffc62e">◎</b>','Aim lock','Stay behind a car and the ring fills up. Full ring: your shot follows that car.'],
    ['<b class="sy" style="color:#ff6a84">♥</b>','Lives','A hit costs a heart. Hearts on the road give one back. First one there gets it.'],
+   ['<b class="sy" style="color:#ffc62e">✺</b>','Big Firework','In the big gold hoop, one shot only. Whoever it touches loses every life, blinks and starts again. A shield does not help, so get right out of its way.'],
+   ['<svg viewBox="0 0 120 62" aria-hidden="true"><circle cx="60" cy="31" r="27" fill="#0a0c12" stroke="#5a5f6b" stroke-width="3.500"/><path d="M62 54C57 40 55 30 60 20C62 15 66 12 72 11" fill="none" stroke="#7d8696" stroke-width="10"/><path d="M60 4a27 27 0 0 1 25 37" fill="none" stroke="#ffc62e" stroke-width="3.500"/><path d="M58 27l6 13-6-3.500-6 3.500z" fill="#fff" stroke="#0b0d12" stroke-width="1"/><circle cx="61" cy="19" r="4.200" fill="#1fa04f" stroke="#fff" stroke-width="1.600"/><circle cx="71" cy="11" r="3.600" fill="#8a35b8" stroke="#fff" stroke-width="1.600"/><circle cx="61" cy="48" r="4.200" fill="#e8447a" stroke="#fff" stroke-width="1.600"/></svg>','Map','You are the white arrow, the dots are the others. ▲ metres to the next car in front, ▼ to the one behind. Green: you are catching up. Orange: they are catching you. Gold star: a Big Firework.'],
    ['<b class="sy" style="color:#7cc8ff">✦</b>','Glowing shapes','Drive into them for new guns and shots. Your shots run out, so keep picking up.'],
    ['<b class="sy" style="color:#ffd85a">⤴</b>','Ramps and routes','Boost into ramps to fly further. Look for the Shortcut signs.'],
    ['<b class="sy" style="color:#7be8a6">☺</b>','Friends','Tap Friends, make a race and share the number. Up to 6 phones, and you can talk.']];

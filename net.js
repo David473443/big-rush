@@ -50,7 +50,7 @@ function got(m){if(!N.on||!m||typeof m.f!=='string'||m.f===me||m.to&&m.to!==me||
  else if(k==='f'){const r=car(d.c),K=SHOT;if(r&&r.net&&K.includes(d.k)){fire(r,d.k,d.g>=0?car(d.g):null,num(d.w||0,-12,12)||0)}}
  else if(k==='l'){const r=car(d.c),g=car(d.g),t=num(d.t,-2,5);if(r&&g&&mode==='race'){if(g===P&&r.net){if(t>=0)lockMe(r,t,1);else unlockMe(r)}else if(t===-1&&!r.net&&g.net)lostLock(r,g)}}
  else if(k==='o'){const r=car(d.c);if(r&&r.net)dropOil(r,num(d.s,0,LEN),num(d.u,-40,40))}
- else if(k==='h'){const r=car(d.c),by=car(d.b);if(r&&!(d.h>=.5)){if(by===P){if(d.h>0)hitMk();say({get s(){return r.s},get u(){return r.u},h:2.5},d.h>0?'Hit!':'Dodged!')}return}if(by===P)hitMk();if(r&&r.net){squash(r,d.h>.9?-10:-7);r.spin=(d.c%2?-1:1)*PI*2*(d.h>.9?2:1);boom(r.s,r.u,r.y+1)}if(by===P&&r&&d.h>1.2)takedown(r);else if(by===P&&r){cash+=3;msg('Direct hit!','You hit '+nameOf(r)+'  +3 coins')}}
+ else if(k==='h'){const r=car(d.c),by=car(d.b);if(r&&!(d.h>=.5)){if(by===P){if(d.h>0)hitMk();say({get s(){return r.s},get u(){return r.u},h:2.5},d.h>0?'Hit!':'Dodged!')}return}if(by===P)hitMk();if(r&&r.net){squash(r,d.h>.9?-10:-7);r.spin=(d.c%2?-1:1)*PI*2*(d.h>.9?2:1);if(d.h>1.9){const i=shots.findIndex(q=>q.k==='mega'&&q.o===by);if(i>=0){scene.remove(shots[i].m);shots.splice(i,1)}finale(r.s,r.u,r.y+1)}else boom(r.s,r.u,r.y+1)}if(by===P&&r&&d.h>1.2)takedown(r,d.h>1.9);else if(by===P&&r){cash+=3;msg('Direct hit!','You hit '+nameOf(r)+'  +3 coins')}}
  else if(k==='e'){const r=car(d.c);if(r&&r!==P&&!r.rt){r.rt=num(d.t,1,9999);r.air=r.boost=r.shield=0;r.trick=null;order()}}}
 const car=i=>ALL.find(r=>r.id===i);
 // the host keeps the list and makes sure nobody shares a car

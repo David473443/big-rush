@@ -43,9 +43,10 @@ function got(m){if(!N.on||!m||typeof m.f!=='string'||m.f===me||m.to&&m.to!==me||
   if(host&&joined&&(d.e<epoch||d.e===epoch&&me<p.id))return;host=false;epoch=num(d.e,0,1e9);if(!w.some(x=>x.id===me)){hello();return}who=w;joined=1;asked=0;note='';const c=w.find(x=>x.id===me).car;if(c!==store.col&&!racing)setCar(c);for(const x of others()){peer(x.id).seen=max(peer(x.id).seen,now()-4);call(x.id)}draw()}
  else if(k==='go'){if(who[0]&&p.id===who[0].id&&d.r!==rid&&Array.isArray(d.w))begin(d)}
  else if(!racing||d.r!==rid)return;
- else if(k==='f'){const r=car(d.c),K=['seed','puff','pepper'];if(r&&r.net&&K.includes(d.k)){fire(r,d.k,d.g>=0?car(d.g):null)}}
+ else if(k==='f'){const r=car(d.c),K=SHOT;if(r&&r.net&&K.includes(d.k)){fire(r,d.k,d.g>=0?car(d.g):null,num(d.w||0,-12,12)||0)}}
+ else if(k==='l'){const r=car(d.c),g=car(d.g),t=num(d.t,-2,5);if(r&&g&&mode==='race'){if(g===P&&r.net){if(t>=0)lockMe(r,t,1);else unlockMe(r)}else if(t===-1&&!r.net&&g.net)lostLock(r,g)}}
  else if(k==='o'){const r=car(d.c);if(r&&r.net)dropOil(r,num(d.s,0,LEN),num(d.u,-40,40))}
- else if(k==='h'){const r=car(d.c),by=car(d.b);if(r&&!(d.h>=.5)){if(by===P){if(d.h>0)hitMk();say({get s(){return r.s},get u(){return r.u},h:2.5},d.h>0?'Hit!':'Dodged!')}return}if(by===P)hitMk();if(r&&r.net){r.spin=(d.c%2?-1:1)*PI*2*(d.h>.9?2:1);boom(r.s,r.u,r.y+1)}if(by===P&&r){cash+=3;msg('Direct hit!','You hit '+nameOf(r)+'  +3 coins')}}
+ else if(k==='h'){const r=car(d.c),by=car(d.b);if(r&&!(d.h>=.5)){if(by===P){if(d.h>0)hitMk();say({get s(){return r.s},get u(){return r.u},h:2.5},d.h>0?'Hit!':'Dodged!')}return}if(by===P)hitMk();if(r&&r.net){squash(r,d.h>.9?-10:-7);r.spin=(d.c%2?-1:1)*PI*2*(d.h>.9?2:1);boom(r.s,r.u,r.y+1)}if(by===P&&r&&d.h>1.2)takedown(r);else if(by===P&&r){cash+=3;msg('Direct hit!','You hit '+nameOf(r)+'  +3 coins')}}
  else if(k==='e'){const r=car(d.c);if(r&&r!==P&&!r.rt){r.rt=num(d.t,1,9999);r.air=r.boost=r.shield=0;r.trick=null;order()}}}
 const car=i=>ALL.find(r=>r.id===i);
 // the host keeps the list and makes sure nobody shares a car
@@ -62,8 +63,8 @@ N.place=s=>{const q=[[0,-3.4],[0,3.4],[5.5,3.4],[5.5,-3.4],[11,-3.4],[11,3.4]],h
 const alive=id=>id===me?!noBoss:px.has(id)&&now()-px.get(id).st<2.5&&!px.get(id).nb;
 const boss=()=>{const w=who.find(x=>alive(x.id));return w?w.id:me};
 function state(p,d){if(!racing||d.r!==rid||!Array.isArray(d.c)||!isFinite(d.t))return;p.st=now();p.nb=d.q;const b=boss();for(const a of d.c){if(!Array.isArray(a))continue;const r=car(a[0]);if(!r||r===P||r.rt)continue;const w=N.grid.find(x=>x.car===r.id),mine=w&&w.id===p.id;if(mine){if(!r.own){r.own=p.id;r.nm=w.nm}}else if(r.own||b!==p.id)continue;r.net=1;
-  r.tg={t:now()-clamp(N.time()-d.t,0,.45),s:num(a[1],0,LEN+80),u:num(a[2],-60,60),y:num(a[3],-20,60),v:num(a[4],0,80),uv:num(a[5],-60,60),vy:num(a[6],-40,40),st:num(a[7],-1,1)};const f=a[8]|0;r.air=f&1;r.boost=f&2?.3:0;r.shield=f&4?2:0;r.safe=f&8?.8:0;r.dr=f&16?1:f&32?-1:0}}
-const r1=x=>Math.round(x*100)/100,pack=r=>[r.id,r1(r.s),r1(r.u),r1(r.y),r1(r.v),r1(r.uv),r1(r.vy),r1(r.st),(r.air?1:0)|(r.boost>0?2:0)|(r.shield>0?4:0)|(r.safe>0?8:0)|(r.dr>0?16:0)|(r.dr<0?32:0)];
+  r.tg={t:now()-clamp(N.time()-d.t,0,.45),s:num(a[1],0,LEN+80),u:num(a[2],-60,60),y:num(a[3],-20,60),v:num(a[4],0,80),uv:num(a[5],-60,60),vy:num(a[6],-40,40),st:num(a[7],-1,1)};const f=a[8]|0;r.air=f&1;r.boost=f&2?.3:0;r.shield=f&4?2:0;r.safe=f&8?.8:0;r.dr=f&16?1:f&32?-1:0;r.ice=f&64?.3:0;r.hp=num(a[9]===undefined?5:a[9],0,5)}}
+const r1=x=>Math.round(x*100)/100,pack=r=>[r.id,r1(r.s),r1(r.u),r1(r.y),r1(r.v),r1(r.uv),r1(r.vy),r1(r.st),(r.air?1:0)|(r.boost>0?2:0)|(r.shield>0?4:0)|(r.safe>0?8:0)|(r.dr>0?16:0)|(r.dr<0?32:0)|(r.ice>0?64:0),r.hp];
 // a friend's car: carry on at the last known speed, and slide gently to the true place when news arrives
 N.step=(r,dt)=>{const g=r.tg;if(!g){return}const a=now()-g.t,k=a<1?a:1+min(.6,(a-1)*.4),ts=g.s+g.v*k,tu=lim(ts,g.u+g.uv*min(a,.25)),q=min(1,dt*7);r.v=a>1.6?r.v*(1-min(1,dt*2)):g.v;r.uv=g.uv;r.st=mix(r.st,g.st,q);if(abs(ts-r.s)>22){r.s=ts;r.u=tu}else{const o=r.s;r.s=max(o,o+r.v*dt+(ts-o-r.v*dt)*q);r.u=mix(r.u+r.uv*dt*.6,tu,q)}
  const y=G(r.s,r.u);if(r.air&&a<1.5){const b=min(a,.5);r.y=mix(r.y,max(y>-9?y:-20,g.y+g.vy*b-7*b*b),min(1,dt*12));r.vy=g.vy}else if(y>-9){r.slope=mix(r.slope,clamp((y-r.y)/max(.05,r.v*dt),-.6,.6),min(1,dt*8));r.y=y}if(r.s>LEN-1)r.s=LEN-1;
@@ -74,7 +75,8 @@ N.tick=()=>{if(!racing)return;const t=now();if(t-lastFrame>2.5)noBoss=1;lastFram
  if(t-sentAt>(P.fin&&!b?.5:1/15)){sentAt=t;const c=[];if(!P.fin)c.push(pack(P));if(b)for(const r of RC)if(!r.own&&!r.fin)c.push(pack(r));send('st',{r:rid,t:r1(N.time()),c,q:noBoss},0)}};
 function order(){ALL.filter(r=>r.rt).sort((a,b)=>a.rt-b.rt).forEach((r,i)=>{r.fin=i+1;r.ft=r.rt});if(mode==='done'){$('eh').textContent=P.fin===1?'You won the race!':'You finished '+ORD[P.fin];if(!$('end').hidden)results()}}
 N.done=r=>{r.rt=max(1,N.time());order();send('e',{r:rid,c:r.id,t:r.rt})};
-N.fired=(r,k,g)=>{if(!r.net)send('f',{r:rid,c:r.id,k,g:g?g.id:-1},k==='seed'&&!g?2:1)}; // in a big room small shots skip the relay
+N.fired=(r,k,g,w)=>{if(!r.net)send('f',{r:rid,c:r.id,k,g:g?g.id:-1,w:r1(w||0)},ITEM[k].auto&&!g||k==='rapid'?2:1)}; // in a big room small shots skip the relay
+N.lock=(r,g,t)=>{send('l',{r:rid,c:r.id,g:g.id,t:r1(t)})};
 N.oil=(r,s,u)=>{if(!r.net)send('o',{r:rid,c:r.id,s:r1(s),u:r1(u)})};
 N.hurt=(r,k,by)=>{send('h',{r:rid,c:r.id,b:by?by.id:-1,h:k})};
 // ---------- room

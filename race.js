@@ -86,11 +86,11 @@ const shotG={oil:()=>M('s4',()=>model([[lump(cyl(1.35,1.4,.04,24),.3,1.6),'#a632
 // a soft coloured glow round every bullet, so it reads from far away
 let glT;const glM={};const glowS=c=>{if(!glT){const x=document.createElement('canvas');x.width=x.height=64;const g=x.getContext('2d'),a=g.createRadialGradient(32,32,0,32,32,32);a.addColorStop(0,'rgba(255,255,255,1)');a.addColorStop(.35,'rgba(255,255,255,.45)');a.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=a;g.fillRect(0,0,64,64);glT=new T.CanvasTexture(x)}const m=glM[c]||(glM[c]=new T.SpriteMaterial({map:glT,color:C(c).clone(),transparent:true,opacity:.16,blending:T.AdditiveBlending,depthWrite:false,fog:false})),s=(m.onBeforeCompile=x=>{x.fragmentShader=x.fragmentShader.replace('#include <fog_fragment>','').replace('#include <fog_pars_fragment>','');x.vertexShader=x.vertexShader.replace('#include <fog_vertex>','').replace('#include <fog_pars_vertex>','')},m.customProgramCacheKey=()=>'glow',new T.Sprite(m));s.scale.setScalar(2.1);return s};
 function fire(r,kind,at,vu=0,side){const B=ITEM[kind];r.m.kick=1;if(r.net&&r.item!==kind)r.item=kind;if(kind==='wave'){shock(r);if(NET.race)NET.fired(r,kind,null,0);return}const g=r.m.gun,n=r.fc=(r.fc||r.id)+1,hx=B.c,m=new T.Mesh(M('b_'+kind+hx,()=>model(BP[kind](hx))),MAT.toy);m.castShadow=!B.auto;m.scale.setScalar(B.z);m.add(glowS(hx));scene.add(m);const q={k:kind,B,o:r,s:r.s+2.6,u:r.u+(side||(B.auto?(n%2?.55:-.55):0)),y:r.y+g[1],v:max(r.v,10)+(B.v||24),vu,w0:vu,s0:r.s,t:kind==='pepper'?7:1.7,m,tg:null,gd:0,c:C(hx)};
- if(r.net){if(at&&at!==r){q.tg=at;if(kind!=='pepper')q.t=2.6;else if(at===P)msg('Rocket coming!','Lean to the green side')}}
- else if(r.aim){q.tg=r.aim;if(kind!=='pepper')q.t=2.8;else if(r.aim===P)msg('Rocket coming!','Lean to the green side')}
- else if(kind==='pepper'){let b=170;for(const o of ALL)if(o!==r&&!o.fin&&o.s>r.s+1&&o.s-r.s<b){b=o.s-r.s;q.tg=o}if(r===P)q.tg=LK&&!LK.t&&lkOk(LK)&&lkC>=1?LK:null;if(q.tg===P&&clock<(P.rk||0)&&clock>(P.rk||0)-20)q.tg=null;if(q.tg===P)P.rk=clock+12;if(q.tg===P)msg('Rocket coming!','Lean to the green side')}
+ if(r.net){if(at&&at!==r){q.tg=at;if(kind!=='pepper')q.t=2.6}}
+ else if(r.aim){q.tg=r.aim;if(kind!=='pepper')q.t=2.8}
+ else if(kind==='pepper'){let b=170;for(const o of ALL)if(o!==r&&!o.fin&&o.s>r.s+1&&o.s-r.s<b){b=o.s-r.s;q.tg=o}if(r===P)q.tg=LK&&!LK.t&&lkOk(LK)&&lkC>=1?LK:null;if(q.tg===P&&clock<(P.rk||0)&&clock>(P.rk||0)-20)q.tg=null;if(q.tg===P)P.rk=clock+12;}
  else if(kind==='back'){let b=70;for(const o of ALL)if(o!==r&&!o.fin&&r.s-o.s>3&&r.s-o.s<b&&abs(o.u-r.u)<7){b=r.s-o.s;q.vu=q.w0=clamp((o.u-r.u)/(b/(o.v+B.v*.5)),-9,9)}}
- else if(kind==='swarm'){q.tg=vu;q.t=3;q.vu=q.w0=0;if(vu===P)msg('Mini rockets!','Swerve to shake them off')}
+ else if(kind==='swarm'){q.tg=vu;q.t=3;q.vu=q.w0=0;if(vu===P)msg('Mini rockets!','Swerve to lose them')}
  else if(vu)q.t=1.4;else if(r===P&&lkOk(LK)&&lkC>=1){q.t=2.6;if(LK.t)q.to=LK;else q.tg=LK}
  else{let b=60;for(const o of ALL)if(o!==r&&o.s>r.s+2&&o.s-r.s<b&&abs(o.u-r.u)<2.6){b=o.s-r.s;q.vu=q.w0=clamp((o.u-r.u)/(b/(q.v-o.v)),-5,5)}} // small aim help
  if(kind==='back'){q.s=r.s-2.6;q.v=-B.v*.5;q.back=1;q.t=2.4}if(kind==='bounce'){q.t=2.8;q.tn=0}
@@ -105,7 +105,7 @@ let tlO=null,tlT=0;function tellLock(d){if(!NET.race)return;const o=LK&&LK.net&&
 function lostLock(r,g){if(r===P){if(LK===g){LK=null;lkC=0}g.nl=clock+4;tlO=null;say({get s(){return g.s},get u(){return g.u},h:2.6},'Shook you off!')}else if(r.lo&&r.lo.g===g){r.lo=null;r.it=4}}
 function drawLock(){const e=$('lock');if(mode!=='race'||P.fin){LK=null;e.hidden=true;return}if(!lkOk(LK)||clock>lkT||clock<lkT-1){const o=findLock();if(o!==LK){LK=o;lkC=0}lkT=clock+.8}
  const full0=lkC>=1,d=min(.1,max(0,clock-(drawLock.t||0)));drawLock.t=clock;if(LK&&LK.net&&LK.own){if(P.item)lkC=clamp(lkC+(abs(LK.u-P.u)<11?1/LKF:-1)*d,0,1)}else if(LK)lkC=clamp(lkC+(LK.t||abs(LK.u-P.u)<7?abs(LK.uv||0)>7?-1.5:1.5:-.7)*d,0,1);tellLock(d);if(lkC>=1&&!full0){beep(1320,.07);e.classList.remove('on');void e.offsetWidth;e.classList.add('on')}e.classList.toggle('full',!!LK&&lkC>=1);e.style.setProperty('--p',lkC*360+'deg');
- {const q=LK&&shots.find(q=>q.o===P&&q.tg===LK&&q.k!=='seed'),t=q?eta(q).toFixed(1):LK&&LK.net&&LK.own&&lkC<1&&P.item?((1-lkC)*LKF).toFixed(1):'';if(e.dataset.t!==t)e.dataset.t=t}e.classList.toggle('free',!LK);if(!LK){pos(P.s+30,clamp(P.u+P.uv*.3,-W(P.s+30),W(P.s+30)),P.y+1.3,V).project(cam);e.hidden=V.z>1;e.style.transform=`translate(${(V.x+1)/2*VW|0}px,${(1-V.y)/2*VH|0}px) scale(.55)`;return}pos(LK.s,LK.u,(LK.t?surf(LK.s,LK.u)+LK.y:LK.y)+1,V).project(cam);e.hidden=V.z>1||abs(V.x)>1.1;e.style.transform=`translate(${(V.x+1)/2*VW|0}px,${(1-V.y)/2*VH|0}px) scale(${clamp(1.5-(LK.s-P.s)/60,.55,1.3)})`}
+ {const q=LK&&shots.find(q=>q.o===P&&q.tg===LK&&q.k!=='seed'),t=q?eta(q).toFixed(1):LK&&LK.net&&LK.own&&lkC<1&&P.item?((1-lkC)*LKF).toFixed(1):'';if(e.dataset.t!==t)e.dataset.t=t}e.classList.toggle('free',!LK);if(!LK){pos(P.s+30,clamp(P.u+P.uv*.3,-W(P.s+30),W(P.s+30)),P.y+1.3,V).project(cam);e.hidden=V.z>1;e.style.transform=`translate(${(V.x+1)/2*VW|0}px,${(1-V.y)/2*VH|0}px) scale(.55)`;return}pos(LK.s,LK.u,(LK.t?surf(LK.s,LK.u)+LK.y:LK.y)+1,V).project(cam);e.hidden=V.z>1||abs(V.x)>1.1;e.style.transform=`translate(${(V.x+1)/2*VW|0}px,${(1-V.y)/2*VH|0}px) scale(${clamp(1.1-(LK.s-P.s)/80,.5,.9)})`}
 const boom=(s,u,y,big,col)=>{pos(s,u,y,V);const x=V.x,yy=V.y,z=V.z;if(abs(s-viewS)<170){const c=col||FWK[floor(random()*7)],l=LITE?.5:1;burst(x,yy+.6,z,(big?110:46)*l,big?15:10,big?1.15:.8,c,FWK[floor(random()*7)]);if(big)burst(x,yy+.6,z,34*l,7,.9,FWK[1]);popS(big)}for(let i=0;i<(big?14:5);i++)puff(x,yy,z,(random()-.5)*(big?9:4),random()*(big?6:3),(random()-.5)*(big?9:4),big?.6:.25,big?3.4:1.8,.4+random()*.5,C(i%3?'#ff8a2a':'#5a4438'),.6);if(abs(s-P.s)<70)thud(big?1.3:.5)};
 // something hits a racer: k = how hard, 0 to 1
 function hurt(r,k,by,d=k>.9?1.5:k>=.5?1:.25,ice=0){if(r.net||r.safe>0||r.fin||r.wk>0)return; // a friend's phone decides what happens to that friend's car
@@ -116,7 +116,7 @@ function hurt(r,k,by,d=k>.9?1.5:k>=.5?1:.25,ice=0){if(r.net||r.safe>0||r.fin||r.
  if(r===P){P.shake=1;if(by)msg('You were hit!',nameOf(by)+' got you')}else if(by===P){cash+=3;msg('Direct hit!','You hit '+nameOf(r)+'  +3 coins')}}
 // out of lives: a big bang, a short stop, then back in the race with three lives. Nobody is thrown out
 function wreck(r,by){r.hp=0;r.wk=1.15;r.safe=3.2;r.v*=.25;r.boost=r.shield=r.ice=0;squash(r,-11);r.spin=(random()<.5?-1:1)*PI*4;if(!r.air){r.air=1;r.at=0;r.vy=7;r.over=inGap(r.s)}r.trick=null;boom(r.s,r.u,r.y+1,1);boom(r.s,r.u,r.y+2,1,FWK[1]);if(NET.race)NET.hurt(r,1.5,by);if(r===P){P.shake=1.3;msg('Wrecked!','Coming back with 3 lives')}else if(by===P)takedown(r)}
-function takedown(r){cash+=10;P.nit=1;P.boost=max(P.boost,0)+.8;msg('Takedown!','You wrecked '+nameOf(r)+'  +10 coins, full boost');for(let i=0;i<5;i++)beep([523,659,784,1047,1319][i],.14,i*.07)}
+function takedown(r){cash+=10;P.nit=1;P.boost=max(P.boost,0)+.8;msg('Takedown!',nameOf(r)+' is out  +10 coins');for(let i=0;i<5;i++)beep([523,659,784,1047,1319][i],.14,i*.07)}
 const life=(r,dt)=>{r.ice-=dt;if(r.ice>0&&random()<dt*26&&abs(r.s-viewS)<90){pos(r.s,r.u+(random()-.5)*2,r.y+.5+random(),V);spark(V.x,V.y,V.z,0,1,0,.5,.24,C('#9ff0ff'))}if(r.wk>0){r.wk-=dt;if(random()<dt*30){pos(r.s,r.u,r.y+1,V);puff(V.x,V.y,V.z,(random()-.5)*2,2.5,(random()-.5)*2,.5,2.4,.7,C('#3a3c44'),.5)}if(r.wk<=0){r.hp=3;if(r===P){itemS();msg('Go!','3 lives')}}}};
 const pace=r=>r.wk>0?0:r.ice>0?.55:1;
 const BLAST=['danfo','keke','car','cart','crate','drum','tyres','cone','barricade','rock','mound','thorn','boulder','gtyre','fall','croc','log'];
@@ -153,7 +153,7 @@ function useItem(r){const k=r.item;if(!k||r.wk>0||r===P&&clock<fireT)return;cons
  else if(k==='bounce')fire(r,k,null,(r.u>0?-1:1)*12);
  else if(k==='swarm'){const L=ALL.filter(o=>o!==r&&!o.fin&&!(o.wk>0)&&o.s>r.s+3&&o.s-r.s<80).sort((a,b)=>a.s-b.s).slice(0,3);for(let i=0;i<3;i++)fire(r,k,null,L.length?L[i%L.length]:0,(i-1)*.9)}
  else fire(r,k);
- if(--r.ic<=0){const n=r.q.shift();r.item=n?n[0]:null;r.ic=n?n[1]:0;if(r===P&&!n)msg('Out of bullets!','Drive through a hoop for more')}r.it=B.cd*(k==='rapid'?1.4:1.5+random()*1.5)+(random()<.25?1.2:0);if(r===P)showItem()}
+ if(--r.ic<=0){const n=r.q.shift();r.item=n?n[0]:null;r.ic=n?n[1]:0;if(r===P&&!n)msg('Out of bullets!','Grab more from a hoop')}r.it=B.cd*(k==='rapid'?1.4:1.5+random()*1.5)+(random()<.25?1.2:0);if(r===P)showItem()}
 const itemS=()=>{for(let i=0;i<4;i++)beep([660,880,990,1320][i],.09,i*.06)},shotS=k=>{if(!AC)return;const t=AC.currentTime,b=!ITEM[k].auto;if(t<(shotS.t||0))return;shotS.t=t+.09;nz(t,b?.14:.05,b?.4:.1,b?800:1200,'bandpass');tone(b?380:560,t,b?.08:.045,b?.4:.12,'sine',b?900:240)},
 // the pop and crackle of a firework
 popS=big=>{if(!AC||AC.currentTime<(popS.t||0))return;const t=AC.currentTime;popS.t=t+.16;tone(big?110:160,t,big?.3:.12,.2,'sine',45);nz(t,big?.16:.06,.14,700,'lowpass');if(big)for(let i=0;i<3;i++)nz(t+.14+random()*.4,.02+random()*.02,.025,3200)};
@@ -176,7 +176,7 @@ const NR=[];function aimR(r){const s=r.s,c=CUT.find(c=>s>c.a-30&&s<c.b-4);if(c&&
 const LKT=3,LKF=2.5,LKS=['pepper','ice','puff','ball'];let HKS=[];
 const jumpIn=d=>GAPS.some(g=>P.s>g[0]-d&&P.s<g[1]+4); // never ask for a swerve just before a jump
 function aimAt(r,g){if(g===P){if(jumpIn(150)||HKS.some(h=>!h.net)||P.air||P.safe>0||clock<(P.hkT||0))return false;lockMe(r,LKT,0)}else if(g.net)NET.lock(r,g,LKT);r.lo={g,t:g===P||g.net?LKT:1.3};return true}
-function lockMe(r,t,net){if(jumpIn(45))return;let h=HKS.find(h=>h.r===r);if(!h){h={r,t,sh:0,bt:0,net};HKS.push(h);P.hkN=(P.hkN||0)+1;if(P.hkN<3)msg(nameOf(r)+' is locking on','Lean to shake it off')}else if(abs(h.t-t)>.35)h.t=t;h.old=0}
+function lockMe(r,t,net){if(jumpIn(45))return;let h=HKS.find(h=>h.r===r);if(!h){h={r,t,sh:0,bt:0,net};HKS.push(h);P.hkN=(P.hkN||0)+1;}else if(abs(h.t-t)>.35)h.t=t;h.old=0}
 const unlockMe=r=>{HKS=HKS.filter(h=>h.r!==r)};
 function stepHeld(dt){for(const h of HKS.slice()){const r=h.r,g=P.s-r.s;h.old+=dt;if(P.fin||P.wk>0||r.fin||r.wk>0||g<2||g>112||jumpIn(45)||(h.net?h.old>2.5:!r.lo||r.lo.g!==P)){unlockMe(r);continue}
  h.t=max(0,h.t-dt);h.sh=clamp(h.sh+(abs(P.uv)>2.5?min(1.5,(abs(P.uv)-2.5)/4):-.3)*dt,0,1);if((h.bt-=dt)<0){h.bt=clamp(h.t*.22,.1,.6);beep(h.t<1?1240:820,.04)}

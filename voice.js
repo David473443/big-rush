@@ -12,16 +12,28 @@ const turn=(s,c)=>{const q=ST[s.i];let d=q>>3;if(c&4)d+=q;if(c&2)d+=q>>1;if(c&1)
 function packV(f){const n=f.length&~1,o=new Uint8Array(3+n/2),s={p:clamp(f[0]*32767|0,-32768,32767),i:hold|0};o[0]=s.p&255;o[1]=s.p>>8&255;o[2]=s.i;for(let k=0;k<n;k++){let d=clamp(f[k]*32767,-32768,32767)-s.p,c=0,q=ST[s.i];if(d<0){c=8;d=-d}if(d>=q){c|=4;d-=q}if(d>=q>>1){c|=2;d-=q>>1}if(d>=q>>2)c|=1;turn(s,c);o[3+(k>>1)]|=k&1?c<<4:c}hold=s.i;return o}
 function openV(o){const s={p:(o[0]|o[1]<<8)<<16>>16,i:clamp(o[2],0,88)},n=(o.length-3)*2,f=new Float32Array(n);for(let k=0;k<n;k++)f[k]=turn(s,k&1?o[3+(k>>1)]>>4:o[3+(k>>1)]&15)/32768;return f}
 // ---------- the microphone
-async function start(){if(busy)return;note='';if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){note='This browser cannot use the microphone. Open the link in Safari or Chrome.';show();return}
- busy=1;show();route(1);try{const s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});busy=0;if(!NET.on){for(const t of s.getTracks())t.stop();route(0);return}
-  mic=s;want=1;const t=s.getAudioTracks()[0];t.onended=()=>{if(mic===s){stop();note='The phone closed the microphone. Tap to turn it on again.';show()}};listen();plug();tell()}
- catch(e){busy=0;route(0);note=e&&(e.name==='NotAllowedError'||e.name==='SecurityError')?'Microphone blocked. Allow it for this site in your browser settings, then tap again.':e&&e.name==='NotFoundError'?'No microphone found.':'The microphone did not open. Close other apps using it and tap again.';if(mode==='race'||mode==='count')msg('Mic is off',note.split('.')[0])}
+const askMic=()=>navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
+async function start(){if(busy)return;note='';if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){note='This browser cannot use the microphone. Open the link in Safari or Chrome.';card('');show();return}
+ busy=1;show();route(1);const t1=performance.now();let s=null,er=null;try{s=await askMic()}catch(e){er=e;
+  // refused at once means the phone never showed its question. Ask one more time in the plainest way before giving up
+  if(e&&e.name==='NotAllowedError'&&performance.now()-t1<500){route(0);try{s=await navigator.mediaDevices.getUserMedia({audio:true});route(1)}catch(e2){er=e2}}}
+ busy=0;if(s){if(!net){for(const t of s.getTracks())t.stop();route(0);return}
+  mic=s;want=1;store.mic=1;save();card('');const t=s.getAudioTracks()[0];t.onended=()=>{if(mic===s){stop();note='The phone closed the microphone. Tap to turn it on again.';show()}};listen();plug();tell()}
+ else{route(0);const no=er&&(er.name==='NotAllowedError'||er.name==='SecurityError');if(no){store.mic=0;save()}note=no?'Your mic is blocked. Tap "Turn on my mic" to fix it.':er&&er.name==='NotFoundError'?'No microphone found.':'The microphone did not open. Close other apps using it and tap again.';
+  if(mode==='race'||mode==='count')msg(no?'Mic blocked':'Mic is off',no?'Fix it after the race':note.split('.')[0]);else card(no?performance.now()-t1<900?'block':'no':'')}
  if(AC&&AC.state!=='running')AC.resume().catch(()=>{});show()}
+// ---------- the card that asks for the microphone, and says how to unblock it. A web page can never unblock a phone by itself
+const UA=navigator.userAgent,IOS=/iPhone|iPad|iPod/.test(UA)||/Mac/.test(UA)&&navigator.maxTouchPoints>1,APP=/CriOS/.test(UA)?'Chrome':/FxiOS/.test(UA)?'Firefox':/EdgiOS/.test(UA)?'Edge':/GSA\//.test(UA)?'Google':IOS&&!/Safari\//.test(UA)?'this app':'';
+const fix=()=>IOS&&APP?[`Open your iPhone's Settings and search for ${APP==='this app'?'the app you are using now':APP}.`,'Turn on Microphone.','Come back here and tap Reload the page, then Join.','No Microphone switch there? Open the same link in Safari instead.']:IOS?['Tap the page menu button beside the web address.','Tap Website Settings, then set Microphone to Allow.','Tap Reload the page, then Join.']:['Tap the small icon beside the web address.','Open Permissions, then set Microphone to Allow.','Tap Reload the page, then Join.'];
+let asked=0;function card(k){const e=$('mk');e.hidden=!k;if(!k)return;const B=k==='block';$('mkh').textContent=k==='ask'?'Talk to your friends':B?'Your phone is blocking the mic':'The mic was not allowed';$('mkp').textContent=k==='ask'?'Your phone will ask to use the microphone. Tap Allow. You can mute any time.':B?'The game asked, but your phone said no. Only you can change that:':'Tap Try again, then tap Allow when your phone asks.';$('mkl').innerHTML='';if(B)for(const t of fix()){const l=document.createElement('li');l.textContent=t;$('mkl').append(l)}$('mky').textContent=k==='ask'?'Allow my mic':'Try again';$('mkr').hidden=!B}
+// the first time in a room the game asks by itself. After a yes it never nags again
+function offer(){if(asked||mic||store.mic||!net||mode!=='menu')return;asked=1;card('ask')}
+const boot=()=>{$('mky').onclick=()=>{wakeEars();start()};$('mkn').onclick=()=>card('');$('mkr').onclick=()=>location.reload()};
 // an iPhone needs to know if the page only plays sound or also listens
 const route=on=>{try{if(navigator.audioSession)navigator.audioSession.type=on?'play-and-record':'playback'}catch(e){}};
 function stop(){want=0;const s=mic;mic=null;lv=0;if(s)for(const t of s.getTracks()){t.onended=null;t.stop()}for(const x of[src,tap,an])if(x)try{x.disconnect()}catch(e){}if(tap&&tap.port)tap.port.onmessage=null;src=tap=an=null;plug();if(s)route(0)}
 // a tap in the middle of a race only mutes, so the phone does not ask for permission again. Back in the room the microphone is fully closed
-function toggle(){if(!net)return;wakeEars();if(want){want=0;gate();if(!racingNow())stop()}else if(mic){want=1;gate()}else{start();return}note='';tell();show()}
+function toggle(){if(!net)return;wakeEars();if(want){want=0;gate();if(!racingNow())stop()}else if(mic){want=1;gate()}else{if(store.mic||racingNow())start();else card('ask');return}note='';tell();show()}
 const racingNow=()=>NET.race&&(mode==='race'||mode==='count');
 function gate(){if(mic)for(const t of mic.getAudioTracks())t.enabled=sending()}
 function plug(){gate();if(net)for(const p of net.px.values())wire(p)}
@@ -76,9 +88,9 @@ function show(){const b=$('mic'),on=sending();if(b.dataset.on!==String(+on)){b.d
 const label=()=>busy?'Opening the mic':want?'Mute my mic':'Turn on my mic';
 const state=(id,you)=>{if(you)return want?'You, mic on':'You, mic off';const p=net&&net.px.get(id);return!p?'':p.mute?'You muted them':p.mc?'Mic on':'Mic off'};
 function hush(id){const p=net.peer(id);p.mute=!p.mute;if(p.au)p.au.muted=p.mute;show()}
-const N_={toggle,seat,sit,drop,got,play,label,state,hush,tell,rate:()=>t0()-rel<3?36:66,get on(){return!!mic},get live(){return sending()},get note(){return note},
+const N_={offer,boot,toggle,seat,sit,drop,got,play,label,state,hush,tell,rate:()=>t0()-rel<3?36:66,get on(){return!!mic},get live(){return sending()},get note(){return note},
  open(n){net=n;keys().catch(()=>{});clearInterval(iv);iv=setInterval(tick,120);show()},
- close(){stop();clearInterval(iv);net=null;note='';key=raw=pair=kp=null;pub='';chips='';if(duck!==1&&AC){duck=1;mst.gain.setTargetAtTime(1.3,AC.currentTime,.2)}$('mic').hidden=$('vox').hidden=true}};
+ close(){stop();card('');clearInterval(iv);net=null;note='';key=raw=pair=kp=null;pub='';chips='';if(duck!==1&&AC){duck=1;mst.gain.setTargetAtTime(1.3,AC.currentTime,.2)}$('mic').hidden=$('vox').hidden=true}};
 // leaving the game for another app always mutes you until you come back
 document.addEventListener('visibilitychange',()=>{hidden=document.hidden?1:0;if(mic){gate();tell();show()}if(!hidden)wakeEars()});addEventListener('pointerup',wakeEars,true);
 return N_})();

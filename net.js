@@ -60,7 +60,7 @@ function gone(id){const p=px.get(id);if(p){VOX.drop(p);if(p.pc)try{p.pc.close()}
  if(i===0&&who[0]&&who[0].id===me){host=true;epoch++}if(host)roster();draw()}
 // ---------- the race
 function begin(d){const w=d.w.slice(0,6).map(x=>({id:String(x.id).slice(0,12),nm:clean(x.nm),car:num(x.car,0,5)|0}));if(!w.some(x=>x.id===me))return;rid=d.r;who=w.map(x=>({...x,rc:1}));N.grid=w;N.seed=num(d.z,0,1e6)|0;racing=N.race=1;noBoss=0;lastFrame=now();const c=w.find(x=>x.id===me).car;if(c!==store.col)setCar(c);for(const p of px.values()){p.st=now()+4;p.ls=p.ls}
- $('fr').hidden=true;if(!$('set').hidden)closeSet();askOff();start(20);const late=num(d.l,0,3);cdn=max(.5,2.75-late);t0=now()+cdn;$('again').textContent='Back to friends'}
+ $('fr').hidden=true;if(!$('set').hidden)closeSet();askOff();$('mk').hidden=true;start(20);const late=num(d.l,0,3);cdn=max(.5,2.75-late);t0=now()+cdn;$('again').textContent='Back to friends'}
 function go(){if(!host||who.length<2||who.some(x=>x.rc&&x.id!==me))return;const w=who.map(x=>({id:x.id,nm:x.nm,car:x.car})),d={r:1+floor(random()*1e9),z:floor(random()*1e6),w,l:.15};const m={f:me,n:++seq,k:'go',d};const all=q=>{relay(q);for(const x of others()){const p=peer(x.id);if(direct(p))try{p.b.send(JSON.stringify(q))}catch(e){}}};all(m);setTimeout(()=>all({f:me,n:++seq,k:'go',d:{...d,l:.55}}),400);begin({...d,l:0})}
 // same starting places on every phone: friends at the back, computer drivers in front
 N.place=s=>{const q=[[0,-5],[0,5],[5.5,5],[5.5,-5],[11,-5],[11,5]],h=N.grid,k=N.seed%h.length,ids=h.map((_,i)=>h[(i+k)%h.length].car);for(let i=0;i<6;i++)if(!ids.includes(i))ids.push(i);ids.forEach((c,i)=>{const r=car(c);r.s=s+q[i][0];r.u=r.tu=r.lane=q[i][1];r.y=G(r.s,r.u);r.rt=0;const w=h.find(x=>x.car===c);r.nm=w?w.nm:'';r.own=w?w.id:null;r.net=r!==P;r.tg=null})};
@@ -84,12 +84,16 @@ N.lock=(r,g,t)=>{send('l',{r:rid,c:r.id,g:g.id,t:r1(t)})};
 N.oil=(r,s,u)=>{if(!r.net)send('o',{r:rid,c:r.id,s:r1(s),u:r1(u)})};
 N.hurt=(r,k,by)=>{send('h',{r:rid,c:r.id,b:by?by.id:-1,h:k})};
 // ---------- room
-function enter(c,mk){audio();useTilt();leave();code=c;N.on=1;host=!!mk;joined=host?1:0;epoch=1;asked=now();note='';who=[{id:me,nm:store.nm,car:store.col,rc:0}];if(!host)who=[];VOX.open({px,me,peer,others,send,draw,relay:(k,d)=>relay({f:me,n:++seq,k,d})});connect();draw()}
+// the race number stays in the address, so a reload (or the phone closing the browser) can bring you back to the same room
+const mark=c=>{try{history.replaceState(null,'',location.pathname+(c?'?r='+c:''))}catch(e){}},mine=c=>store.rm&&store.rm.c===c&&Date.now()-store.rm.t<18e5;let again=0;
+function enter(c,mk){audio();useTilt();leave();again=!mk&&mine(c);if(mk){store.rm={c,t:Date.now()};save()}mark(c);code=c;N.on=1;host=!!mk;joined=host?1:0;epoch=1;asked=now();note='';who=[{id:me,nm:store.nm,car:store.col,rc:0}];if(!host)who=[];VOX.open({px,me,peer,others,send,draw,relay:(k,d)=>relay({f:me,n:++seq,k,d})});connect();draw()}
 function leave(){VOX.close();if(N.on)relay({f:me,n:++seq,k:'by',d:{}});for(const p of px.values()){VOX.drop(p);if(p.pc)try{p.pc.close()}catch(e){}}px.clear();const w=ws;ws=null;up=0;ref=0;tries=0;N.on=N.race=racing=joined=0;host=false;who=[];code='';clearTimeout(backT);if(w)setTimeout(()=>w.close(),60);$('again').textContent='Race again'}
-N.leave=()=>{if(N.on)leave()};
+N.leave=()=>{if(N.on){leave();home()}};const home=()=>{mark('');store.rm=null;save()};
 N.lobby=()=>{N.race=racing=0;menu();$('fr').hidden=false;const w=who.find(x=>x.id===me);if(w)w.rc=0;if(host)roster();else hello();draw()};
 setInterval(()=>{if(!N.on)return;const t=now();for(const p of px.values())if(p.a&&p.a.readyState==='open')try{p.a.send(JSON.stringify({f:me,n:++seq,k:'k',d:{m:VOX.live?1:0}}))}catch(e){} // keeps the straight line open
  if(t-beatT>20&&ws&&ws.readyState===1){beatT=t;ws.send(JSON.stringify({topic:'phoenix',event:'heartbeat',payload:{},ref:'h'+ ++ref}))}
+ // back after a reload and nobody is left in the room: open it again with the same number
+ if(!joined&&up&&again&&t-asked>6){again=0;host=true;joined=1;epoch=1;who=[{id:me,nm:store.nm,car:store.col,rc:0}];roster();draw();return}
  if(!joined&&up){if(t-asked>240){leave();note='Nobody answered on that number. Check it with your friend.';draw();return}if(t-hiT>2.5){hiT=t;hello();draw()}return}
  if(t-hiT>4){hiT=t;if(host){const w=who.find(x=>x.id===me);if(w)w.rc=racing&&!P.fin?1:0;roster()}else hello()}
  if(t-lastTick>4)for(const p of px.values())p.seen=t; // the phone was asleep or in another app: give everybody time to answer
@@ -100,7 +104,7 @@ const btn=(x,c,f)=>{const b=el('button',c,x);b.onclick=f;return b};
 const link=()=>HOME+'?r='+code;
 async function share(b){const d={title:'Big Rush',text:'Race me in Big Rush! Race number '+code,url:link()};try{if(navigator.share){await navigator.share(d);return}}catch(e){if(e.name==='AbortError')return}try{await navigator.clipboard.writeText(d.text+' '+d.url);b.textContent='Link copied'}catch(e){b.textContent='Tell them '+code}}
 function swap(k){const w=who.find(x=>x.id===me);if(!w)return;const t=others().map(x=>x.car);let c=w.car;for(let i=0;i<6;i++){c=(c+k+6)%6;if(!t.includes(c))break}setCar(c);if(host){w.car=c;roster()}else hello();draw()}
-function draw(){const q=$('fb');if($('fr').hidden)return;q.textContent='';const X=btn('Close','fx',()=>{leave();note='';pad=0;$('fr').hidden=true});X.setAttribute('aria-label',N.on?'Leave this race':'Close');
+function draw(){const q=$('fb');if($('fr').hidden)return;if(joined&&up){if(!mine(code)){store.rm={c:code,t:Date.now()};save()}VOX.offer()}q.textContent='';const X=btn('Close','fx',()=>{leave();home();note='';pad=0;$('fr').hidden=true});X.setAttribute('aria-label',N.on?'Leave this race':'Close');
  if(!N.on){q.append(el('h2','','Race with friends'),X);const n=el('p','fn',note||(pad?'Type the race number your friend sent':'Up to 6 phones. Computer drivers fill the empty places.'));n.setAttribute('role','status');q.append(n);
   if(pad){const o=el('div','fc',typed.padEnd(5,'·')),g=el('div','fp');for(const k of['1','2','3','4','5','6','7','8','9','Clear','0','Join'])g.append(btn(k,k==='Join'?'ok':'',()=>{if(k==='Clear')typed='';else if(k==='Join'){if(typed.length===5){enter(typed,0)}return}else if(typed.length<5)typed+=k;note='';draw()}));q.append(o,g)}
   else{const a=btn('Your name: '+store.nm,'blu',()=>{let v=null;try{v=prompt('Your name in the race (up to 11 letters)',store.nm)}catch(e){}if(v!==null){store.nm=clean(v);save()}draw()});q.append(a,btn('Make a race','race sm',()=>enter(String(10000+floor(random()*9e4)),1)),btn('I have a race number','blu',()=>{pad=1;typed='';note='';draw()}))}return}
@@ -112,7 +116,7 @@ function draw(){const q=$('fb');if($('fr').hidden)return;q.textContent='';const 
  const busy=who.find(x=>x.rc&&x.id!==me);if(host){const b=btn(who.length<2?'Waiting for a friend':busy?'Waiting for '+busy.nm:'Start the race','race sm',go);b.disabled=who.length<2||!!busy;q.append(b)}else q.append(el('p','fn',who[0].nm+' starts the race'))}
 N.open=()=>{if(!store.nm)store.nm='Player '+(1+floor(random()*99));pad=0;note='';$('fr').hidden=false;draw()};
 // opened from a friend's link: one tap joins (the tap also lets the phone turn on sound and tilt)
-N.boot=()=>{$('friends').onclick=N.open;$('mic').onclick=VOX.toggle;const c=(location.search.match(/[?&]r=(\d{5})\b/)||[])[1];if(c){N.open();pad=1;typed=c;note='Tap Join to race your friends';draw()}
+N.boot=()=>{$('friends').onclick=N.open;$('mic').onclick=VOX.toggle;VOX.boot();const c=(location.search.match(/[?&]r=(\d{5})\b/)||[])[1];if(c){N.open();pad=1;typed=c;note=mine(c)?'Tap Join to go back to your race':'Tap Join to race your friends';draw()}
  // one tiny visit a day keeps the free relay awake: it goes to sleep after a week without visitors
  const day=floor(Date.now()/864e5);if(store.pg!==day&&location.protocol==='https:')fetch(`https://${HOST}/rest/v1/rpc/ping`,{method:'POST',headers:{apikey:KEY,'content-type':'application/json'},body:'{}'}).then(r=>{if(r.ok){store.pg=day;save()}}).catch(()=>{})};
 addEventListener('pagehide',()=>{if(N.on)leave()});

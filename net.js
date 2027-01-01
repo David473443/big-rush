@@ -23,24 +23,28 @@ function fail(){leave();note='The friends server did not answer. Check your inte
 // ---------- sending. Straight to phones we can reach, through the relay for the rest. Copies are thrown away by number
 function send(k,d,sure=1){const m={f:me,n:++seq,k,d};let need=0;const t=JSON.stringify(m);for(const w of others()){const p=peer(w.id);if(direct(p)){try{(sure?p.b:p.a).send(t)}catch(e){need=1}}else need=1}if(need&&(sure===2?who.length<4:sure||relayTurn()))relay(m)}
 // the free relay carries 100 messages a second, and every copy counts. So more phones = fewer updates each
-let rT=0;const relayTurn=()=>{const n=max(2,who.length),t=now();if(t-rT<1/min(8,66/(n*n)))return false;rT=t;return true};
-function hello(){relay({f:me,n:++seq,k:'hi',d:{nm:store.nm,car:store.col,rc:racing&&!P.fin?1:0}})}
-function roster(){relay({f:me,n:++seq,k:'ro',d:{e:epoch,w:who}})}
+let rT=0;const relayTurn=()=>{const n=max(2,who.length),t=now();if(t-rT<1/min(8,VOX.rate()/(n*n)))return false;rT=t;return true};
+function hello(){relay({f:me,n:++seq,k:'hi',d:{nm:store.nm,car:store.col,rc:racing&&!P.fin?1:0,m:VOX.live?1:0}})}
+let roT=0;function roster(){if(!roT)roT=setTimeout(()=>{roT=0;if(N.on&&host)list()},120)} // several changes at once go out as one list
+function list(){relay({f:me,n:++seq,k:'ro',d:{e:epoch,w:who,m:VOX.live?1:0}})}
 // ---------- straight line between two phones
-async function call(id){const p=peer(id);if(p.pc||!window.RTCPeerConnection||me>id)return;try{const pc=line(p);ears(p,pc.createDataChannel('a',{ordered:false,maxRetransmits:0}));ears(p,pc.createDataChannel('b'));await pc.setLocalDescription(await pc.createOffer());await gathered(pc);relay({f:me,n:++seq,k:'sg',to:id,d:{o:pc.localDescription.sdp}})}catch(e){}}
+async function call(id){const p=peer(id);if(p.pc||!window.RTCPeerConnection||me>id)return;try{const pc=line(p);VOX.seat(p,pc,1);ears(p,pc.createDataChannel('a',{ordered:false,maxRetransmits:0}));ears(p,pc.createDataChannel('b'));await pc.setLocalDescription(await pc.createOffer());await gathered(pc);relay({f:me,n:++seq,k:'sg',to:id,d:{o:pc.localDescription.sdp}})}catch(e){}}
 function line(p){const pc=p.pc=new RTCPeerConnection({iceServers:ICE_});pc.ondatachannel=e=>ears(p,e.channel);return pc}
 const gathered=pc=>new Promise(r=>{const t=setTimeout(r,1800);pc.onicegatheringstatechange=()=>{if(pc.iceGatheringState==='complete'){clearTimeout(t);r()}}});
 function ears(p,c){p[c.label==='a'?'a':'b']=c;c.onopen=()=>{p.da=now();draw()};c.onclose=()=>draw();c.onmessage=e=>{p.da=now();let m;try{m=JSON.parse(e.data)}catch(_){return}if(m.f===p.id)got(m,1)}}
-async function signal(m){const p=peer(m.f);try{if(m.d.o){if(p.pc)p.pc.close();const pc=line(p);await pc.setRemoteDescription({type:'offer',sdp:m.d.o});await pc.setLocalDescription(await pc.createAnswer());await gathered(pc);relay({f:me,n:++seq,k:'sg',to:m.f,d:{a:pc.localDescription.sdp}})}else if(m.d.a&&p.pc&&p.pc.signalingState==='have-local-offer')await p.pc.setRemoteDescription({type:'answer',sdp:m.d.a})}catch(e){}}
+async function signal(m){const p=peer(m.f);try{if(m.d.o){if(p.pc)p.pc.close();const pc=line(p);VOX.seat(p,pc,0);await pc.setRemoteDescription({type:'offer',sdp:m.d.o});VOX.sit(p,pc);await pc.setLocalDescription(await pc.createAnswer());await gathered(pc);relay({f:me,n:++seq,k:'sg',to:m.f,d:{a:pc.localDescription.sdp}})}else if(m.d.a&&p.pc&&p.pc.signalingState==='have-local-offer')await p.pc.setRemoteDescription({type:'answer',sdp:m.d.a})}catch(e){}}
 // ---------- receiving
 function got(m){if(!N.on||!m||typeof m.f!=='string'||m.f===me||m.to&&m.to!==me||!m.d)return;const p=peer(m.f),d=m.d,k=m.k;p.seen=now();
  if(k==='st'){if(m.n>p.ls){p.ls=m.n;state(p,d)}return}if(p.ev.has(m.n))return;p.ev.add(m.n);if(p.ev.size>400)p.ev.clear();
  if(k==='sg'){signal(m);return}
+ if(k==='m'||k==='v'||k==='vp'){if(who.some(w=>w.id===p.id))VOX.got(p,k,d);return}
+ if(k==='k'){const o=p.mc;p.mc=d.m?1:0;if(o!==p.mc)draw();return}
+ if((k==='hi'||k==='ro')&&d.m!==undefined&&p.mc!==d.m){p.mc=d.m?1:0;draw()}
  if(k==='hi'){if(host)admit(p.id,d)}
  else if(k==='by'){gone(p.id)}
  else if(k==='no'){if(!joined){leave();note='That race is full. Six is the most.';draw()}}
  else if(k==='ro'){const w=(Array.isArray(d.w)?d.w:[]).slice(0,6).map(x=>({id:String(x.id).slice(0,12),nm:clean(x.nm),car:num(x.car,0,5)|0,rc:x.rc?1:0}));if(!w.length||w[0].id!==p.id)return;
-  if(host&&joined&&(d.e<epoch||d.e===epoch&&me<p.id))return;host=false;epoch=num(d.e,0,1e9);if(!w.some(x=>x.id===me)){hello();return}who=w;joined=1;asked=0;note='';const c=w.find(x=>x.id===me).car;if(c!==store.col&&!racing)setCar(c);for(const x of others()){peer(x.id).seen=max(peer(x.id).seen,now()-4);call(x.id)}draw()}
+  if(host&&joined&&(d.e<epoch||d.e===epoch&&me<p.id))return;host=false;epoch=num(d.e,0,1e9);if(!w.some(x=>x.id===me)){hello();return}if(racing)for(const x of w)if(!who.some(y=>y.id===x.id))msg(x.nm+' joined the room',VOX.live?'They can hear you':'');who=w;joined=1;asked=0;note='';const c=w.find(x=>x.id===me).car;if(c!==store.col&&!racing)setCar(c);for(const x of others()){peer(x.id).seen=max(peer(x.id).seen,now()-4);call(x.id)}draw()}
  else if(k==='go'){if(who[0]&&p.id===who[0].id&&d.r!==rid&&Array.isArray(d.w))begin(d)}
  else if(!racing||d.r!==rid)return;
  else if(k==='f'){const r=car(d.c),K=SHOT;if(r&&r.net&&K.includes(d.k)){fire(r,d.k,d.g>=0?car(d.g):null,num(d.w||0,-12,12)||0)}}
@@ -50,9 +54,9 @@ function got(m){if(!N.on||!m||typeof m.f!=='string'||m.f===me||m.to&&m.to!==me||
  else if(k==='e'){const r=car(d.c);if(r&&r!==P&&!r.rt){r.rt=num(d.t,1,9999);r.air=r.boost=r.shield=0;r.trick=null;order()}}}
 const car=i=>ALL.find(r=>r.id===i);
 // the host keeps the list and makes sure nobody shares a car
-function admit(id,d){let w=who.find(x=>x.id===id);if(!w){if(who.length>=6){relay({f:me,n:++seq,k:'no',to:id,d:{}});return}w={id,nm:'',car:-1,rc:0};who.push(w)}w.nm=clean(d.nm);w.rc=d.rc?1:0;const c=num(d.car,0,5)|0;if(c!==w.car&&!racing||w.car<0)w.car=free(c,id);roster();draw();call(id)}
+function admit(id,d){const was=JSON.stringify(who);let w=who.find(x=>x.id===id);if(!w){if(who.length>=6){relay({f:me,n:++seq,k:'no',to:id,d:{}});return}w={id,nm:'',car:-1,rc:0};who.push(w)}w.nm=clean(d.nm);w.rc=d.rc?1:0;const c=num(d.car,0,5)|0;if(c!==w.car&&!racing||w.car<0)w.car=free(c,id);if(w.hi===undefined){w.hi=1;VOX.tell();if(racing)msg(w.nm+' joined the room',VOX.live?'They can hear you':'')}if(JSON.stringify(who)!==was){roster();draw()}call(id)}
 const free=(c,id)=>{const t=who.filter(x=>x.id!==id).map(x=>x.car);for(let i=0;i<6;i++)if(!t.includes((c+i)%6))return(c+i)%6;return c};
-function gone(id){const p=px.get(id);if(p&&p.pc)try{p.pc.close()}catch(e){}px.delete(id);const i=who.findIndex(x=>x.id===id);if(i<0)return;const w=who[i];who.splice(i,1);if(racing){const r=ALL.find(r=>r.own===id);if(r&&!r.fin)msg(w.nm+' left','A computer driver took over')}
+function gone(id){const p=px.get(id);if(p){VOX.drop(p);if(p.pc)try{p.pc.close()}catch(e){}}px.delete(id);const i=who.findIndex(x=>x.id===id);if(i<0)return;const w=who[i];who.splice(i,1);if(racing){const r=ALL.find(r=>r.own===id);if(r&&!r.fin)msg(w.nm+' left','A computer driver took over')}
  if(i===0&&who[0]&&who[0].id===me){host=true;epoch++}if(host)roster();draw()}
 // ---------- the race
 function begin(d){const w=d.w.slice(0,6).map(x=>({id:String(x.id).slice(0,12),nm:clean(x.nm),car:num(x.car,0,5)|0}));if(!w.some(x=>x.id===me))return;rid=d.r;who=w.map(x=>({...x,rc:1}));N.grid=w;N.seed=num(d.z,0,1e6)|0;racing=N.race=1;noBoss=0;lastFrame=now();const c=w.find(x=>x.id===me).car;if(c!==store.col)setCar(c);for(const p of px.values()){p.st=now()+4;p.ls=p.ls}
@@ -80,11 +84,11 @@ N.lock=(r,g,t)=>{send('l',{r:rid,c:r.id,g:g.id,t:r1(t)})};
 N.oil=(r,s,u)=>{if(!r.net)send('o',{r:rid,c:r.id,s:r1(s),u:r1(u)})};
 N.hurt=(r,k,by)=>{send('h',{r:rid,c:r.id,b:by?by.id:-1,h:k})};
 // ---------- room
-function enter(c,mk){audio();useTilt();leave();code=c;N.on=1;host=!!mk;joined=host?1:0;epoch=1;asked=now();note='';who=[{id:me,nm:store.nm,car:store.col,rc:0}];if(!host)who=[];connect();draw()}
-function leave(){if(N.on)relay({f:me,n:++seq,k:'by',d:{}});for(const p of px.values())if(p.pc)try{p.pc.close()}catch(e){}px.clear();const w=ws;ws=null;up=0;ref=0;tries=0;N.on=N.race=racing=joined=0;host=false;who=[];code='';clearTimeout(backT);if(w)setTimeout(()=>w.close(),60);$('again').textContent='Race again'}
+function enter(c,mk){audio();useTilt();leave();code=c;N.on=1;host=!!mk;joined=host?1:0;epoch=1;asked=now();note='';who=[{id:me,nm:store.nm,car:store.col,rc:0}];if(!host)who=[];VOX.open({px,me,peer,others,send,draw,relay:(k,d)=>relay({f:me,n:++seq,k,d})});connect();draw()}
+function leave(){VOX.close();if(N.on)relay({f:me,n:++seq,k:'by',d:{}});for(const p of px.values()){VOX.drop(p);if(p.pc)try{p.pc.close()}catch(e){}}px.clear();const w=ws;ws=null;up=0;ref=0;tries=0;N.on=N.race=racing=joined=0;host=false;who=[];code='';clearTimeout(backT);if(w)setTimeout(()=>w.close(),60);$('again').textContent='Race again'}
 N.leave=()=>{if(N.on)leave()};
 N.lobby=()=>{N.race=racing=0;menu();$('fr').hidden=false;const w=who.find(x=>x.id===me);if(w)w.rc=0;if(host)roster();else hello();draw()};
-setInterval(()=>{if(!N.on)return;const t=now();for(const p of px.values())if(p.a&&p.a.readyState==='open')try{p.a.send(JSON.stringify({f:me,n:++seq,k:'k',d:{}}))}catch(e){} // keeps the straight line open
+setInterval(()=>{if(!N.on)return;const t=now();for(const p of px.values())if(p.a&&p.a.readyState==='open')try{p.a.send(JSON.stringify({f:me,n:++seq,k:'k',d:{m:VOX.live?1:0}}))}catch(e){} // keeps the straight line open
  if(t-beatT>20&&ws&&ws.readyState===1){beatT=t;ws.send(JSON.stringify({topic:'phoenix',event:'heartbeat',payload:{},ref:'h'+ ++ref}))}
  if(!joined&&up){if(t-asked>240){leave();note='Nobody answered on that number. Check it with your friend.';draw();return}if(t-hiT>2.5){hiT=t;hello();draw()}return}
  if(t-hiT>4){hiT=t;if(host){const w=who.find(x=>x.id===me);if(w)w.rc=racing&&!P.fin?1:0;roster()}else hello()}
@@ -102,12 +106,13 @@ function draw(){const q=$('fb');if($('fr').hidden)return;q.textContent='';const 
   else{const a=btn('Your name: '+store.nm,'blu',()=>{let v=null;try{v=prompt('Your name in the race (up to 11 letters)',store.nm)}catch(e){}if(v!==null){store.nm=clean(v);save()}draw()});q.append(a,btn('Make a race','race sm',()=>enter(String(10000+floor(random()*9e4)),1)),btn('I have a race number','blu',()=>{pad=1;typed='';note='';draw()}))}return}
  X.textContent='Leave';q.append(el('h2','',joined?'Race '+code:'Finding race '+code),X);
  if(!joined||!up){const n=el('p','fn',joined?'Lost the connection. Trying again':now()-asked<5?'One moment':'Waiting for your friend to open the game. Check that the number is right');n.setAttribute('role','status');q.append(n);if(!joined)return}
- const g=el('div','fw');for(let i=0;i<6;i++){const w=who[i],d=el('div',w?w.id===me?'me':'':'no');if(w){const m=el('img');m.alt='';m.src=FACE[w.car]||'';d.append(m,el('b','',w.nm),el('span','',w.rc&&w.id!==me?'Still racing':w.id===me?'You':i===0?'Made this race':'Ready'))}else d.append(el('b','','Computer'));g.append(d)}q.append(g);
+ const g=el('div','fw');for(let i=0;i<6;i++){const w=who[i],d=w&&w.id!==me?btn('','',()=>VOX.hush(w.id)):el('div',w?'me':'no');if(w){d.dataset.v=w.id;const m=el('img');m.alt='';m.src=FACE[w.car]||'';d.append(m,el('b','',w.nm),el('span','',w.rc&&w.id!==me?'Still racing':VOX.state(w.id,w.id===me)));if(w.id!==me)d.setAttribute('aria-label',w.nm+', '+VOX.state(w.id)+'. Tap to mute or unmute')}else d.append(el('b','','Computer'));g.append(d)}q.append(g);
  const r=el('div','fr2');r.append(btn('Change driver','blu',()=>swap(1)),btn('Send the link','blu',e=>share(e.currentTarget)));q.append(r);
+ const mb=btn(VOX.label(),VOX.live?'vb on':'vb',VOX.toggle);mb.setAttribute('aria-pressed',VOX.live);r.append(mb);if(VOX.note){const n=el('p','fn',VOX.note);n.setAttribute('role','status');q.append(n)}
  const busy=who.find(x=>x.rc&&x.id!==me);if(host){const b=btn(who.length<2?'Waiting for a friend':busy?'Waiting for '+busy.nm:'Start the race','race sm',go);b.disabled=who.length<2||!!busy;q.append(b)}else q.append(el('p','fn',who[0].nm+' starts the race'))}
 N.open=()=>{if(!store.nm)store.nm='Player '+(1+floor(random()*99));pad=0;note='';$('fr').hidden=false;draw()};
 // opened from a friend's link: one tap joins (the tap also lets the phone turn on sound and tilt)
-N.boot=()=>{$('friends').onclick=N.open;const c=(location.search.match(/[?&]r=(\d{5})\b/)||[])[1];if(c){N.open();pad=1;typed=c;note='Tap Join to race your friends';draw()}
+N.boot=()=>{$('friends').onclick=N.open;$('mic').onclick=VOX.toggle;const c=(location.search.match(/[?&]r=(\d{5})\b/)||[])[1];if(c){N.open();pad=1;typed=c;note='Tap Join to race your friends';draw()}
  // one tiny visit a day keeps the free relay awake: it goes to sleep after a week without visitors
  const day=floor(Date.now()/864e5);if(store.pg!==day&&location.protocol==='https:')fetch(`https://${HOST}/rest/v1/rpc/ping`,{method:'POST',headers:{apikey:KEY,'content-type':'application/json'},body:'{}'}).then(r=>{if(r.ok){store.pg=day;save()}}).catch(()=>{})};
 addEventListener('pagehide',()=>{if(N.on)leave()});

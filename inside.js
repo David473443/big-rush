@@ -266,7 +266,7 @@ N.frame=(dt,t)=>{U.t.value=t%1000;touchStep();const o=q,go=o.cd<=0;if(!go){const
  wall(o.s+15,o.a*.5,6+lift(o.s));lamp.intensity=H&&SG[sg].open?.25:1.05;sunD.visible=!!(H&&SG[sg].open);if(H){sunD.position.copy(cam.position).add(SS.set(30,60,25));sunD.target.position.copy(cam.position);hemi.intensity=SG[sg].open?.62:.42}else hemi.intensity=.42;wall(o.s+15,o.a*.5,6+lift(o.s));lamp.position.copy(SS);wall(max(0,o.s-3),o.a,4.5);rim.position.copy(SS);stepSparks(dt,R.domElement.height*.5/Math.tan(cam.fov*PI/360));
  const L=LY[clamp(i,0,LY.length-1)];sc.background.lerp(C(L[3]),min(1,dt*2));
  if((hudT+=dt)>.08){hudT=0;$('nr').setAttribute('stroke-dasharray',Math.round(P.nit*100)+' 200');$('cn').textContent=cash;$('spd').textContent=Math.round(o.v*3.6);$('ndl').style.transform=`rotate(${DA(o.v*3.6)}deg)`;$('time').textContent=ORD[o.pl]||''}
- if(eg&&AC){eg.gain.setTargetAtTime(go?.09+o.v*.0016:.05,AC.currentTime,.08);const f=42+o.v*2.7+(o.bo?16:0);eo.forEach(k=>k.frequency.setTargetAtTime(f*k.k,AC.currentTime,.05));eo.f.frequency.setTargetAtTime(300+o.v*22,AC.currentTime,.08);music()}
+ if(eg&&AC){eg.gain.setTargetAtTime(go?.09+o.v*.0016:.05,AC.currentTime,.08);const f=SND.engF(o.v,o.bo,0);SND.inside(go?o.v:0,o.bo,o.st||0,performance.now()/1000);eo.forEach(k=>k.frequency.setTargetAtTime(f*k.k,AC.currentTime,.05));eo.f.frequency.setTargetAtTime(300+o.v*22,AC.currentTime,.08);music()}
  post.render(sc,cam);if(H?H.land&&H.tl>4.2:o.s>LEN2+75){const r=o.pl,c=cash,h2=H;N.stop();H=null;menu();if(h2)dreamEnd(r,c,h2);else N.report(r,c)}};
 Object.defineProperty(N,'q',{get:()=>q});
 
@@ -306,13 +306,13 @@ const QG=k=>/^@/.test(k)?geoOf(k.slice(1)):M('dq_'+k,()=>model(Q[k]()));
 // every place: form, sky top, haze, ground [colour 1, colour 2, hill height] or null, road style, standing things [name, how many, nearest, farthest, size], floating things [name, how many, size]
 const PL={
 house:['car','#f4dcb4','#e8c294',['#c98a54','#a86c3c',0],'rug',[['sofa',7,18,40,1],['table',6,20,46,1],['lampi',8,15,42,1],['booki',9,13,38,1],['tv',4,30,46,1.2],['window',9,52,56,1.3],['bricky',14,12,30,1],['teddy',7,14,30,1]],[]],
-city:['car','#4a9ae8','#d8e8f4',['#8fb870','#7a9a62',0],'road',[['@house0',16,15,26,1],['@house1',16,15,28,1],['@tower0',8,36,64,1],['@tower1',8,36,68,1],['@tower2',7,38,70,1],['@tree0',16,12,30,1]],[['cloud',10,1.4]]],
-bush:['car','#5ab0d8','#c8e4a8',['#5fae3c','#2f7a2c',9],'dirt',[['@tree0',34,12,60,1.25],['@tree1',34,12,62,1.25],['@baobab',8,20,55,1.1],['@bush',40,11,40,1.5],['@ante',8,12,24,1.2],['@rock0',14,12,50,1],['shroom',12,11,22,.7]],[['bird',16,1]]],
-farm:['car','#62b4f0','#dcecc0',['#a8c84a','#7aa838',5],'dirt',[['@cow',20,11,40,1.2],['@hut',10,16,40,1.2],['@tree1',20,16,60,1.1],['@acacia0',10,20,60,1.2]],[['cloud',10,1.3]]],
-desert:['car','#3a9ad8','#ffe0a0',['#f0c070','#d89a4a',13],'sand',[['cactus',26,11,50,1],['pyramid',5,42,66,1.25],['camel',14,12,34,1],['@rock1',16,12,50,1]],[]],
-beach:['car','#3ab0f0','#e0f4ff',['#ffe2a0','#f0c878',3],'sand',[['@palm0',26,11,50,1.1],['@rock0',12,12,46,.8],['@canoe',10,13,36,1.2],['@hut',7,18,40,1]],[['bird',14,1],['cloud',8,1.3]]],
+city:['car','#3a90ec','#9ad0ff',['#8fb870','#7a9a62',0],'road',[['@house0',16,15,26,1],['@house1',16,15,28,1],['@tower0',8,36,64,1],['@tower1',8,36,68,1],['@tower2',7,38,70,1],['@tree0',16,12,30,1]],[['cloud',10,1.4]]],
+bush:['car','#4aa6e4','#a6dcf0',['#5fae3c','#2f7a2c',9],'dirt',[['@tree0',34,12,60,1.25],['@tree1',34,12,62,1.25],['@baobab',8,20,55,1.1],['@bush',40,11,40,1.5],['@ante',8,12,24,1.2],['@rock0',14,12,50,1],['shroom',12,11,22,.7]],[['bird',16,1]]],
+farm:['car','#4aa6f0','#a8dcf8',['#a8c84a','#7aa838',5],'dirt',[['@cow',20,11,40,1.2],['@hut',10,16,40,1.2],['@tree1',20,16,60,1.1],['@acacia0',10,20,60,1.2]],[['cloud',10,1.3]]],
+desert:['car','#2f90e0','#b0dcfa',['#f0c070','#d89a4a',13],'sand',[['cactus',26,11,50,1],['pyramid',5,42,66,1.25],['camel',14,12,34,1],['@rock1',16,12,50,1]],[]],
+beach:['car','#2ea4f0','#98d8ff',['#ffe2a0','#f0c878',3],'sand',[['@palm0',26,11,50,1.1],['@rock0',12,12,46,.8],['@canoe',10,13,36,1.2],['@hut',7,18,40,1]],[['bird',14,1],['cloud',8,1.3]]],
 water:['sub','#1c8ac8','#0c5a94',['#d8c48a','#4a9a94',10],'glow',[['coral',44,10,48,1.1],['weed',40,10,46,1],['wreck',4,18,36,1.3],['@rock0',18,12,50,1.2]],[['fish',46,1],['fish2',40,1],['whale',3,1.1],['bubble',50,.8]]],
-sky:['jet','#2a7ad8','#cfe8ff',null,'rainbow',[],[['cloud',54,2],['balloon',12,1],['isle',10,1.4],['bird',24,1]]],
+sky:['jet','#1f74e0','#7cc2ff',null,'rainbow',[],[['cloud',54,2],['balloon',12,1],['isle',10,1.4],['bird',24,1]]],
 space:['rocket','#05041a','#1c1046',null,'neon',[],[['planet',5,1.9],['planet2',5,1.7],['planet3',6,1.5],['rocky',44,1.1],['sat',7,1],['star',26,.8]],1],
 moon:['rocket','#04040e','#2a2a40',['#c0bccc','#8f8aa2',9],'dirt',[['crater',26,11,50,1.1],['moonr',30,11,52,1.1],['mflag',7,11,24,1],['lander',4,16,32,1.3]],[['planet2',2,2.6]],1],
 snow:['car','#6ab0e0','#e8f4fc',['#ffffff','#c8e0f4',14],'ice',[['pine',50,12,58,1.1],['snowman',13,11,26,1],['igloo',8,16,38,1.1]],[['fluff',80,.25]]],

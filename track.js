@@ -26,7 +26,9 @@ const GAPS=[[640,653],[2062,2073],...RAV];                   // broken bridge sp
 const inGap=s=>GAPS.some(g=>s>g[0]&&s<g[1]);
 const TUN={rock:[1225,1318],pipe:[1880,2010]};
 const pipeW=s=>band(s,TUN.pipe[0]-6,TUN.pipe[1]+6,16),gulW=s=>band(s,1400,1722,50);
-const W=s=>{const w=zw(s);let v=9.8*(w[0]+w[2]+w[4])+10.2*w[1]+10*w[3]+11*w[5];v=mix(v,13.2,gulW(s));return mix(mix(v,8,pipeW(s)),7.8,baoW(s))};
+// half the road width. Wide everywhere, and it closes in slowly (over 40 m) for the ant nest, the pipe and the two hollow places
+const nar=(s,a,b)=>band(s,a-20,b+20,40);
+const W=s=>{const w=zw(s);let v=13*(w[0]+w[2]+w[3])+13.2*w[1]+12.8*w[4]+13.6*w[5];v=mix(v,13.2,gulW(s));v=mix(v,9.8,nar(s,TUN.rock[0]-6,TUN.rock[1]+4));v=mix(v,8,nar(s,TUN.pipe[0]-14,TUN.pipe[1]+9));for(const b of BAO)v=mix(v,7.8,nar(s,b-21,b+21));return v};
 // surface height across the road: flat, half-pipe in the gully, round in the pipe
 function ground(s,u){const a=abs(u),g=gulW(s),p=pipeW(s);let y=0;if(g)y+=g*.1*max(0,a-5.2)**2;if(p)y=mix(y,8.8-sqrt(max(.1,77.44-min(a,8.4)**2)),p);return y}
 // shortcuts: start, end, side. The trail peels off the road edge, runs beside it and joins again.

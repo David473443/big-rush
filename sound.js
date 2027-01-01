@@ -16,21 +16,21 @@ const SND=(()=>{let L=null,md='',hp=9,side=0,pass=0,beat=0,tk=0,chirp=0,still=nu
  const cheer=(a,d)=>{if(!L)return;const g=L.crowd.g.gain,t=AC.currentTime;L.hold=t+d;g.cancelScheduledValues(t);g.setTargetAtTime(a,t,.18);g.setTargetAtTime(.03,t+d*.55,d*.2)};
  const quiet=()=>{if(L&&AC)for(const k in L)if(L[k]&&L[k].g)to(L[k].g.gain,0,.06)};
  // all the running layers. v speed, sl how hard the tyres slide 0-1, wh where the car is
- function bed(v,bo,air,sl,t){to(L.wind.g.gain,Math.pow(clamp(v/42,0,1.1),2)*.13*(air?1.7:1));to(L.wind.b.frequency,420+v*26);const q=air||v<7?0:sl;to(L.tyre.g.gain,q*.2,.05);to(L.squeal.g.gain,q>.25?(q-.25)*.05:0,.05);to(L.squeal.o.frequency,760+q*190+sin(t*31)*22,.03);to(L.jet.g.gain,bo?.3:0,bo?.04:.16);to(L.jet.b.frequency,bo?560+v*9:300)}
+ function bed(v,bo,air,sl,t){to(L.wind.g.gain,Math.pow(clamp(v/42,0,1.1),2)*.06*(air?1.5:1));to(L.wind.b.frequency,420+v*26);const q=air||v<7?0:sl;to(L.tyre.g.gain,q*.085,.05);to(L.squeal.g.gain,q>.25?(q-.25)*.018:0,.05);to(L.squeal.o.frequency,760+q*190+sin(t*31)*22,.03);to(L.jet.g.gain,bo?.15:0,bo?.06:.3);to(L.jet.b.frequency,bo?560+v*9:300)}
  function step(raw,t){if(!AC||AC.state!=='running'){return}if(!L)init();const T0=AC.currentTime;musicOn=mode==='menu'?2:1;
-  if(mode!==md){if(mode==='count'){cheer(.15,3.2);hp=P.hp}if(mode==='done'&&md==='race'){cheer(.26,5);const w=P.fin===1,N=w?[523,659,784,1047,784,1047,1319]:[392,494,587,784];N.forEach((f,i)=>{tone(f,T0+.15+i*.13,.16,i===N.length-1?.9:.2,'square');tone(f/2,T0+.15+i*.13,.16,i===N.length-1?.9:.2,'triangle')})}if(mode==='menu')quiet();md=mode}
+  if(mode!==md){if(mode==='count'){cheer(.08,2.6);hp=P.hp}if(mode==='done'&&md==='race'){cheer(.15,4);const w=P.fin===1,N=w?[523,659,784,1047,784,1047,1319]:[392,494,587,784];N.forEach((f,i)=>{tone(f,T0+.15+i*.13,.12,i===N.length-1?.9:.2,'triangle');tone(f/2,T0+.15+i*.13,.16,i===N.length-1?.9:.2,'triangle')})}if(mode==='menu')quiet();md=mode}
   if(mode==='menu'){to(L.echo.gain,0);return}
   const on=mode==='race'||mode==='done'&&P.v>1,s=P.s;bed(on?P.v:0,P.boost>0&&mode==='race',P.air,P.dr?.75+min(.25,abs(P.st)*.3):max(0,abs(P.st)-.72)*1.1+(inp.b&&P.v>12?.3:0),t);
-  if(T0>(L.hold||0))to(L.crowd.g.gain,(s<430?.06:s>LEN-260?.09:0)*(.75+.25*sin(t*1.7)*sin(t*.63)),.5);
-  let w=0;for(const z of WATER)w=max(w,1-clamp(max(z[0]-s,s-z[1])/60,0,1));to(L.sea.g.gain,w*.15*(.6+.4*sin(t*.9)),.3);
-  to(L.echo.gain,clamp(min(s-TUN.rock[0]+8,TUN.rock[1]+8-s)/14,0,1)*.5+clamp(min(s-TUN.pipe[0]+6,TUN.pipe[1]+6-s)/14,0,1)*.34+clamp(min(s-2415,2500-s)/14,0,1)*.45,.15);
+  if(T0>(L.hold||0))to(L.crowd.g.gain,(s<300?.025:s>LEN-200?.045:0)*(.75+.25*sin(t*1.7)*sin(t*.63)),.5);
+  let w=0;for(const z of WATER)w=max(w,1-clamp(max(z[0]-s,s-z[1])/60,0,1));to(L.sea.g.gain,w*.07*(.6+.4*sin(t*.9)),.3);
+  to(L.echo.gain,clamp(min(s-TUN.rock[0]+8,TUN.rock[1]+8-s)/14,0,1)*.26+clamp(min(s-TUN.pipe[0]+6,TUN.pipe[1]+6-s)/14,0,1)*.2+clamp(min(s-2415,2500-s)/14,0,1)*.24,.15);
   // the nearest rival: heard on its own side, louder when close, with a swish as you pass each other
   let b=null,bd=24;for(const r of ALL)if(r!==P&&!r.fin){const d=Math.hypot(r.s-s,(r.u-P.u)*1.4);if(d<bd){bd=d;b=r}}
-  if(b&&on){const ds=b.s-s;to(L.rival.g.gain,Math.pow(1-bd/24,1.6)*.17);to(L.rival.o.frequency,engF(b.v,b.boost>0,b.air)*1.5*(1+clamp((P.v-b.v)*Math.sign(ds),-12,12)*.008));pn(L.rival,(b.u-P.u)/7);if(pass===b&&ds*side<0&&abs(ds)<4&&T0>(L.sw||0)){L.sw=T0+.5;nz(T0,.2,.28,1500,'bandpass')}side=Math.sign(ds)||1;pass=b}else{to(L.rival.g.gain,0);pass=0}
-  if(P.hp<hp-.05){tone(150,T0,.26,.22,'sawtooth',52);nz(T0,.2,.18,420,'lowpass')}else if(P.hp>hp+.4)[880,1175,1568].forEach((f,i)=>tone(f,T0+i*.07,.1,.16,'sine'));hp=P.hp;
-  if(mode==='race'&&P.hp>0&&P.hp<=1&&T0>beat){beat=T0+.85;tone(62,T0,.5,.13,'sine',44);tone(56,T0+.17,.38,.13,'sine',40)}
+  if(b&&on){const ds=b.s-s;to(L.rival.g.gain,Math.pow(1-bd/24,1.6)*.075);to(L.rival.o.frequency,engF(b.v,b.boost>0,b.air)*1.5*(1+clamp((P.v-b.v)*Math.sign(ds),-12,12)*.008));pn(L.rival,(b.u-P.u)/7);if(pass===b&&ds*side<0&&abs(ds)<4&&T0>(L.sw||0)){L.sw=T0+.5;nz(T0,.1,.28,1200,'bandpass')}side=Math.sign(ds)||1;pass=b}else{to(L.rival.g.gain,0);pass=0}
+  if(P.hp<hp-.05){tone(150,T0,.2,.22,'triangle',52);nz(T0,.12,.18,420,'lowpass')}else if(P.hp>hp+.4)[880,1175,1568].forEach((f,i)=>tone(f,T0+i*.07,.1,.16,'sine'));hp=P.hp;
+  if(mode==='race'&&P.hp>0&&P.hp<=1&&T0>beat){beat=T0+.85;tone(62,T0,.28,.13,'sine',44);tone(56,T0+.17,.2,.13,'sine',40)}
   if(s>880&&s<1165&&T0>chirp){chirp=T0+1.2+random()*2.6;const f=2300+random()*1300;for(let i=0;i<3;i++)tone(f,T0+i*.11,.028,.07,'sine',f*1.25)}}
  // the same layers for Snap inside and Dream drive
- function inside(v,bo,w,t){if(!AC||AC.state!=='running')return;if(!L)init();md='inside';musicOn=1;bed(v,bo,0,max(0,abs(w)-.75)*.8,t);to(L.echo.gain,.28);for(const k of['crowd','sea','rival'])to(L[k].g.gain,0)}
+ function inside(v,bo,w,t){if(!AC||AC.state!=='running')return;if(!L)init();md='inside';musicOn=1;bed(v,bo,0,max(0,abs(w)-.75)*.8,t);to(L.echo.gain,.15);for(const k of['crowd','sea','rival'])to(L[k].g.gain,0)}
  const tap=()=>{if(AC&&AC.state==='running'&&AC.currentTime>tk){tk=AC.currentTime+.05;tone(620,AC.currentTime,.09,.06,'triangle',880)}};
  return{engF,loud,init,step,inside,quiet,tap}})();

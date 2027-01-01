@@ -3,8 +3,8 @@ const vis=[],far=(m,a,b,d)=>{vis.push([m,a,b,d]);return m};
 const scene=new T.Scene(),CH=80,chunks={},signs=[],ramps=[],pads=[];
 const chunk=s=>{const k=floor((s-S0)/CH);return chunks[k]||(chunks[k]={k,solid:{p:[],n:[],c:[]},grass:[]})};
 const m4=new T.Matrix4(),v3=new T.Vector3(),n3=new T.Matrix3();
-function place(s,u,y,yaw=0,k=1,ky=k){const p=pos(s,u,y);return new T.Matrix4().compose(p,new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),-head(s)-yaw),new T.Vector3(k,ky,k))}
-function add(g,s,u,o={}){if(s<FS&&!o.force)return;if(g.f){setOf(g.f,s,u,{...o,tint:g.tint});return}if(!o.force&&o.y===undefined&&(inRav(s,2)||inCut(s,u,1.7)))return;const y=o.y===undefined?surf(s,u)-(o.sink||0):o.y,m=place(s,u,y,o.yaw||0,o.k||1,o.ky),c=chunk(s),t=o.tint||1,put=(d,a,b,col,dark)=>{n3.getNormalMatrix(m);const H=a.length;for(let i=0;i<H;i+=3){const ly=a[i+1];v3.set(a[i],a[i+1],a[i+2]).applyMatrix4(m);d.p.push(v3.x,v3.y,v3.z);v3.set(b[i],b[i+1],b[i+2]).applyMatrix3(n3).normalize();d.n.push(v3.x,v3.y,v3.z);const q=(dark?mix(.55,1,clamp(ly/1.6+.1,0,1)):1)*t;d.c.push(col[i]*q,col[i+1]*q,col[i+2]*q)}};
+function place(s,u,y,yaw=0,k=1,ky=k,kx=k){const p=pos(s,u,y);return new T.Matrix4().compose(p,new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),-head(s)-yaw),new T.Vector3(kx,ky,k))}
+function add(g,s,u,o={}){if(s<FS&&!o.force)return;if(g.f){setOf(g.f,s,u,{...o,tint:g.tint});return}if(!o.force&&o.y===undefined&&(inRav(s,2)||inCut(s,u,1.7)))return;const y=o.y===undefined?surf(s,u)-(o.sink||0):o.y,m=place(s,u,y,o.yaw||0,o.k||1,o.ky,o.kx),c=chunk(s),t=o.tint||1,put=(d,a,b,col,dark)=>{n3.getNormalMatrix(m);const H=a.length;for(let i=0;i<H;i+=3){const ly=a[i+1];v3.set(a[i],a[i+1],a[i+2]).applyMatrix4(m);d.p.push(v3.x,v3.y,v3.z);v3.set(b[i],b[i+1],b[i+2]).applyMatrix3(n3).normalize();d.n.push(v3.x,v3.y,v3.z);const q=(dark?mix(.55,1,clamp(ly/1.6+.1,0,1)):1)*t;d.c.push(col[i]*q,col[i+1]*q,col[i+2]*q)}};
  const A=g.attributes;put(c.solid,A.position.array,A.normal.array,A.color.array,o.y===undefined);}
 const geo=(p,n,c,u)=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('normal',new T.Float32BufferAttribute(n,3));g.setAttribute('color',new T.Float32BufferAttribute(c,3));if(u)g.setAttribute('uv',new T.Float32BufferAttribute(u,2));return g};
 const mesh=(g,m,cast=true,rec=true)=>{const o=new T.Mesh(g,m);o.castShadow=cast;o.receiveShadow=rec;scene.add(o);return o};
@@ -32,11 +32,11 @@ function bendSigns(){for(const[a,b,d]of BENDS){const q=d>0?-1:1,n=abs(d)>90?6:5;
 function buildScenery(){bendSigns();const r=rng(2026),pk=a=>a[floor(r()*a.length)],R=(a,b)=>a+r()*(b-a);
  sign('SLOW DOWN|CHECKPOINT',345,-(W(345)+1.6),{w:3,h:1.2,bg:'#16357a'});
  // --- Lagoon bridge
- for(let s=436;s<866;s+=10)if(s<630||s>660)add(A.seg(),s,0,{y:0});for(const s of[634.6,658.4])add(A.seg(),s,0,{y:0});
- for(let s=456;s<846;s+=30)add(A.pillar(),s,0,{y:0});for(let s=450;s<846;s+=26)for(const q of[-1,1])if(abs(s-646)>14)add(A.lamp(),s+(q>0?13:0),q*10.75,{y:0,yaw:q>0?PI:0});
+ for(let s=436;s<866;s+=10)if(s<630||s>660)add(A.seg(),s,0,{y:0,kx:W(s)/10.2});for(const s of[634.6,658.4])add(A.seg(),s,0,{y:0,kx:W(s)/10.2});
+ for(let s=456;s<846;s+=30)add(A.pillar(),s,0,{y:0,kx:W(s)/10.2});for(let s=450;s<846;s+=26)for(const q of[-1,1])if(abs(s-646)>14)add(A.lamp(),s+(q>0?13:0),q*(W(s)+.55),{y:0,yaw:q>0?PI:0});
  for(let i=0;i<64;i++){const s=R(470,835),sd=pk([-1,1]),u=sd*R(17,95);add(A.stilt(floor(r()*4)),s,u,{y:-4.6+R(0,.7),yaw:R(-.6,.6)+(sd<0?PI/2:-PI/2),k:R(.8,1.15)})}for(let i=0;i<26;i++)add(A.canoe(i%2),R(465,840),pk([-1,1])*R(16,60),{y:-6.9,yaw:r()*6.3});
  for(let i=0;i<9;i++)add(A.tower(i%4),R(470,900),pk([-1,1])*R(125,190),{y:-12,yaw:r()});
- sign('CAUTION|BROKEN SPAN AHEAD',560,9.6,{w:3.4,h:1.2,bg:'#f3b41b',fg:'#1b1a16',y:2.6});sign('JUMP AHEAD',612,-9.7,{w:2.8,h:.9,bg:'#c4221b',y:2.6});
+ sign('CAUTION|BROKEN SPAN AHEAD',560,W(560)-.6,{w:3.4,h:1.2,bg:'#f3b41b',fg:'#1b1a16',y:2.6});sign('JUMP AHEAD',612,-(W(612)-.5),{w:2.8,h:.9,bg:'#c4221b',y:2.6});
  // --- Savanna
  for(let i=0;i<34;i++){const s=R(885,1390),sd=pk([-1,1]),d=R(9,75);if(abs(s-945)<30&&d<45||s>1195&&s<1340&&d<62)continue;add(A.baobab(i%3),s,sd*(W(s)+d),{yaw:r()*6,k:R(.75,1.35),sink:.3})}
  for(let i=0;i<64;i++){const s=R(870,1400),sd=pk([-1,1]),d=R(6,110);if(abs(s-945)<30&&d<45||s>1195&&s<1340&&d<62)continue;add(A.umbrella(i%4),s,sd*(W(s)+d),{yaw:r()*6,k:R(.75,1.5),sink:.2})}
@@ -58,8 +58,8 @@ function buildScenery(){bendSigns();const r=rng(2026),pk=a=>a[floor(r()*a.length
  // --- Abuja
  for(let i=0;i<30;i++){const s=2200+i*17+R(-4,4),sd=i%2?1:-1;add(A.tower(floor(r()*4)),s,sd*(W(s)+R(48,120)),{yaw:R(-.2,.2)})}for(let s=2190;s<2760;s+=17)for(const q of[-1,1]){if(abs(s-BAO[1])>24&&r()<.6)add(r()<.7?A.umbrella(floor(r()*4)):A.palm(floor(r()*3)),s,q*(W(s)+R(6,30)),{yaw:r()*6,k:R(.8,1.05)});if(s>2560&&floor(s/17)%2)add(A.lamp(),s+8,q*(W(s)+1),{yaw:q>0?PI:0});if(s>2545)add(A.flag(),s+5,q*(W(s)+2))}
  sign('FINAL|SPRINT',2184,W(2184)+1.2,{w:4,h:1.4,yaw:-.15});
- add(A.gate(),LEN,0,{y:0});sign('FINISH',LEN-1.52,0,{w:15,h:1.7,y:10.75,nopole:1,bg:'#14161c'});
- add(M('line',()=>{const p=[];for(let i=0;i<28;i++)for(let j=0;j<3;j++)p.push([box(.78,.03,.78),(i+j)%2?'#fff':'#141414',-10.53+i*.78,.03,j*.78]);return model(p)}),LEN,0,{y:0});
+ add(A.gate(),LEN,0,{y:0,kx:1.25});sign('FINISH',LEN-1.52,0,{w:15,h:1.7,y:10.75,nopole:1,bg:'#14161c'});
+ add(M('line',()=>{const p=[];for(let i=0;i<28;i++)for(let j=0;j<3;j++)p.push([box(.78,.03,.78),(i+j)%2?'#fff':'#141414',-10.53+i*.78,.03,j*.78]);return model(p)}),LEN,0,{y:0,kx:W(LEN)/10.95});
  // hills and clouds all the way
  for(let s=520,i=0;s<2950;s+=130,i++)for(const q of[-1,1])if(r()<.75)put('hill'+i%2,s+R(-30,30),q*R(210,290),{y:-10,k:R(.8,1.35),ky:R(.8,1.5),yaw:r()*6});
  for(let s=300;s<3000;s+=70)put('cloud'+floor(r()*2),s,pk([-1,1])*R(130,460),{y:R(95,190),k:R(1,2.3),yaw:r()*6});

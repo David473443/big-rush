@@ -45,7 +45,7 @@ function got(m){if(!N.on||!m||typeof m.f!=='string'||m.f===me||m.to&&m.to!==me||
  else if(!racing||d.r!==rid)return;
  else if(k==='f'){const r=car(d.c),K=['seed','puff','pepper'];if(r&&r.net&&K.includes(d.k)){fire(r,d.k,d.g>=0?car(d.g):null)}}
  else if(k==='o'){const r=car(d.c);if(r&&r.net)dropOil(r,num(d.s,0,LEN),num(d.u,-40,40))}
- else if(k==='h'){const r=car(d.c),by=car(d.b);if(r&&r.net){r.spin=(d.c%2?-1:1)*PI*2*(d.h>.9?2:1);boom(r.s,r.u,r.y+1)}if(by===P&&r){cash+=3;msg('Correct!','You hit '+nameOf(r)+'  +3 coins')}}
+ else if(k==='h'){const r=car(d.c),by=car(d.b);if(r&&r.net){r.spin=(d.c%2?-1:1)*PI*2*(d.h>.9?2:1);boom(r.s,r.u,r.y+1)}if(by===P&&r){cash+=3;msg('Direct hit!','You hit '+nameOf(r)+'  +3 coins')}}
  else if(k==='e'){const r=car(d.c);if(r&&r!==P&&!r.rt){r.rt=num(d.t,1,9999);r.air=r.boost=r.shield=0;r.trick=null;order()}}}
 const car=i=>ALL.find(r=>r.id===i);
 // the host keeps the list and makes sure nobody shares a car

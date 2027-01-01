@@ -5,12 +5,12 @@ const $=id=>document.getElementById(id);
 const FS=232,FL=425; // the opening stretch is built in film.js; it fills Lagos up to FL
 const LEN=2640,S0=-100,S1=LEN+420,STEP=2;
 const ZONES=[
- {n:'Market Rush',p:'Lagos',a:0,b:430,c:'#e8a13a',t:'Giant tyres, spinning bars and your first big jumps'},
- {n:'Lagoon Bridge',p:'Lagos',a:430,b:860,c:'#4f9aa0',t:'Dodge the wrecking balls, then jump the broken span'},
- {n:'Cattle Country',p:'Niger State',a:860,b:1370,c:'#c99a33',t:'Drive through a giant tree, ride a fallen log, leap ravines'},
- {n:'Erosion Gully',p:'Anambra',a:1370,b:1750,c:'#b4502a',t:'Ride the red walls while rocks roll from side to side'},
- {n:'Delta Creeks',p:'Bayelsa',a:1750,b:2170,c:'#5f8a45',t:'Snapping crocodiles, swinging logs and the old oil pipe'},
- {n:'Capital Dash',p:'Abuja',a:2170,b:2640,c:'#2f9b62',t:'Everything at once. Run for the gate'}];
+ {n:'City Start',p:'Zone 1',a:0,b:430,c:'#e8a13a',t:'Giant tyres, spinning bars and your first big jumps'},
+ {n:'Harbour Bridge',p:'Zone 2',a:430,b:860,c:'#4f9aa0',t:'Dodge the wrecking balls, then jump the broken span'},
+ {n:'Safari Plains',p:'Zone 3',a:860,b:1370,c:'#c99a33',t:'Drive through a giant tree, ride a fallen log, leap ravines'},
+ {n:'Red Canyon',p:'Zone 4',a:1370,b:1750,c:'#b4502a',t:'Ride the red walls while rocks roll from side to side'},
+ {n:'River Delta',p:'Zone 5',a:1750,b:2170,c:'#5f8a45',t:'Snapping crocodiles, swinging logs and the old oil pipe'},
+ {n:'Final Sprint',p:'Zone 6',a:2170,b:2640,c:'#2f9b62',t:'Everything at once. Run for the gate'}];
 function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const h2=(x,y)=>{let n=Math.imul(x,374761393)+Math.imul(y,668265263)|0;n=Math.imul(n^n>>>13,1274126177);return((n^n>>>16)>>>0)/4294967296};
 function noise(x,y){const X=floor(x),Y=floor(y),a=smooth(x-X),b=smooth(y-Y);return mix(mix(h2(X,Y),h2(X+1,Y),a),mix(h2(X,Y+1),h2(X+1,Y+1),a),b)}
@@ -34,13 +34,24 @@ const CUT=[{a:235,b:335,q:1},{a:1036,b:1122,q:-1},{a:2205,b:2305,q:-1},{a:2545,b
 const cutU=(c,s)=>c.q*(W(s)-3+10*smooth((s-c.a)/34)*smooth((c.b-s)/34));
 const inCut=(s,u,m=0)=>CUT.some(c=>s>c.a-4&&s<c.b+4&&u*c.q>0&&abs(u-cutU(c,clamp(s,c.a,c.b)))<CUTW+m);
 function terr(s,u){let y=land(s,u);for(const c of CUT)if(u*c.q>0&&s>c.a-14&&s<c.b+14){const d=abs(u)-abs(cutU(c,clamp(s,c.a,c.b))),k=(1-smooth((d-CUTW-3.5)/5))*smooth((s-c.a+14)/12)*smooth((c.b+14-s)/12);y=mix(y,-.1,k)}return y}
-function land(s,u){const w=W(s),d=abs(u)-w,e=ground(s,w),z=zw(s),n=noise(s/46+9,u/46+50),m=noise(s/11,u/11+90),far=max(0,d-70)*.12*n;
+function land(s,u){u=pull(s,u);const w=W(s),d=abs(u)-w,e=ground(s,w),z=zw(s),n=noise(s/46+9,u/46+50),m=noise(s/11,u/11+90),far=max(0,d-70)*.12*n;
  const gap=GAPS[1],ck=band(s,gap[0]-1,gap[1]+1,6);
  return z[0]*(e-.12*smooth(d*3)+far*.4)+z[1]*(e-13*smooth(d*2))+z[2]*(e-.1+smooth(d/45)*(n-.25)*12+smooth(d/6)*(m-.4)*.9+far)
  +z[3]*(e+smooth(d/3.2)*(3.4+m*1.6)+smooth((d-6)/40)*n*7+far)+z[4]*(e-smooth(d/6)*(3.4-3.1*smooth((n-.5)*5)*smooth((d-8)/10)))+z[5]*(e-.05+smooth((d-20)/60)*(n-.3)*8+far)-ck*4*z[4]-(inRav(s,-1)?12+n*3:0)}
 // centre line
 const CN=(S1-S0)/STEP+1,CX=new Float32Array(CN),CZ=new Float32Array(CN);
-const head=s=>.13*sin(s/150+.3)*smooth(s/140+.6)+.09*sin(s/71+1);
+// the bends: from, to, degrees (+ right, - left). Straight over jumps, ravines, the two hollow trees and the finish.
+// Any change here must keep the road 150 m or more from itself and every bend wider than 55 m (see CLAUDE.md, "Turns").
+const BENDS=[[238,392,95],[428,598,-115],[668,790,80],[792,915,-65],[1178,1314,90],[1368,1500,-95],[1560,1745,-120],[1755,1877,85],[1888,2022,85],[2082,2200,-75],[2206,2299,-55]];
+const bendAt=s=>BENDS.find(b=>s>b[0]&&s<b[1]);
+const curv=s=>{const b=bendAt(s);if(!b)return 0;const t=(s-b[0])/(b[1]-b[0]);return b[2]*PI/180/((b[1]-b[0])*.75)*min(1,t*4,(1-t)*4)}; // how tight the road turns, 1/metres
+const HN=S1-S0+2,HD=new Float32Array(HN);for(let i=1;i<HN;i++)HD[i]=HD[i-1]+curv(S0+i-.5);
+const head=s=>{const f=clamp(s-S0,0,HN-1.001),i=floor(f);return mix(HD[i],HD[i+1],f-i)};
 (()=>{let x=0,z=0;for(let i=0;i<CN;i++){CX[i]=x;CZ[i]=z;const h=head(S0+(i+.5)*STEP);x+=sin(h)*STEP;z-=cos(h)*STEP}})();
-function pos(s,u,y,o=new T.Vector3()){const f=clamp((s-S0)/STEP,0,CN-1.001),i=floor(f),t=f-i,h=head(s);return o.set(mix(CX[i],CX[i+1],t)+cos(h)*u,Y(s)+y,mix(CZ[i],CZ[i+1],t)+sin(h)*u)}
+// room beside the road before the land would meet another part of the road (or fold inside a bend). Scenery further out is pulled in.
+const RMS=8,RMN=Math.ceil((S1-S0)/RMS)+1,ROOM=[-1,1].map(q=>{const p=[];for(let i=0;i<RMN;i++){const j=min(CN-1,i*RMS/STEP),h=head(S0+i*RMS);p.push([CX[j],CZ[j],cos(h)*q,sin(h)*q])}
+ const L=p.map(a=>{let m=600;for(const b of p){const x=b[0]-a[0],z=b[1]-a[1],n=x*a[2]+z*a[3];if(n>.02)m=min(m,(x*x+z*z)/(2*n))}return m*.95});const M=L.map((_,i)=>min(...L.slice(max(0,i-2),i+3)));return M.map((_,i)=>{const k=M.slice(max(0,i-2),i+3);return k.reduce((a,b)=>a+b)/k.length})});
+const room=(s,u)=>{const A=ROOM[u>0?1:0],f=clamp((s-S0)/RMS,0,RMN-1.001),i=floor(f);return mix(A[i],A[i+1],f-i)};
+function pull(s,u){const d=abs(u);if(d<23)return u;const L=room(s,u),a=L*.42;return d<=a?u:(u>0?1:-1)*(a+(L-a)*(1-Math.exp(-(d-a)/(L-a))))}
+function pos(s,u,y,o=new T.Vector3()){u=pull(s,u);const f=clamp((s-S0)/STEP,0,CN-1.001),i=floor(f),t=f-i,h=head(s);return o.set(mix(CX[i],CX[i+1],t)+cos(h)*u,Y(s)+y,mix(CZ[i],CZ[i+1],t)+sin(h)*u)}
 const surf=(s,u)=>abs(u)<=W(s)?ground(s,u):terr(s,u);
